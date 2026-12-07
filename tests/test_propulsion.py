@@ -70,3 +70,22 @@ def test_inspection_and_game_have_working_visuals():
     assert '<canvas id="world"' in game
     assert 'SIMPLIFIED FLIGHT GAME' in game
     assert '__PAYLOAD__' not in game
+
+
+def test_new_workshop_and_game_pages_load_in_streamlit():
+    from streamlit.testing.v1 import AppTest
+    app=AppTest.from_file(str(Path(__file__).resolve().parents[1]/"app.py"),default_timeout=60).run()
+    assert not app.exception
+    app.sidebar.radio(key="page_navigation").set_value("Propulsion workshop").run()
+    assert not app.exception
+    assert app.session_state["page"]=="Propulsion workshop"
+    submit=[b for b in app.button if b.label=="Analyze this propulsion design"]
+    assert submit, "Expected a working design-analysis action."
+    submit[0].click().run()
+    assert not app.exception
+    assert "workshop_analysis" in app.session_state
+    assert app.session_state["workshop_analysis"][2]["energy_used_wh"][-1]>0
+    app.sidebar.radio(key="page_navigation").set_value("Flight game").run()
+    assert not app.exception
+    frame,=app.get("iframe")
+    assert '<canvas id="world"' in frame.proto.srcdoc
