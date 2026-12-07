@@ -31,12 +31,12 @@ def _lookup(choice: Choice, rho: float):
                 speed_axis=speed_axis,grid=samples)
 
 
-def game_html(choice: Choice, run) -> str:
+def game_html(choice: Choice, run, capacity_retention: float = 1.) -> str:
     from propulsion import BATTERIES
-    battery=BATTERIES[choice.battery]
+    if not .5 <= capacity_retention <= 1.:\n        raise ValueError("Capacity retention must be 50–100%.")\n    battery=BATTERIES[choice.battery]
     data=_lookup(choice,float(run.p["air"]["rho"])).copy()
     data.update({
-        "batteryAh":battery.capacity_ah,"ambient":float(run.ambient),
+        "batteryAh":battery.capacity_ah*capacity_retention,"ambient":float(run.ambient),
         "rho":float(run.p["air"]["rho"]),
         "air":{k:float(run.p["air"][k]) for k in ("mu","Pr","k")},
         "components":{
@@ -59,7 +59,7 @@ h2{font-size:19px;margin:3px 0 0}.tip{color:#acc3d2;line-height:1.55;margin:0}
 .status{display:flex;gap:8px;flex-wrap:wrap;font-size:12px}
 .status span{padding:7px 9px;background:#1b3748;border:1px solid #30536a;border-radius:7px}
 #world{display:block;width:100%;height:auto;background:#102438;max-height:420px}
-.hud{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;background:#112337;padding:10px}
+.hud{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;background:#112337;padding:10px}
 .instrument{background:#1b3348;border-radius:8px;padding:10px 8px}
 .instrument small{display:block;color:#93b6c9;font:600 10px monospace;letter-spacing:.06em}
 .instrument b{display:block;font-size:17px;padding-top:4px;font-variant-numeric:tabular-nums}
@@ -81,6 +81,8 @@ input[type=range]{accent-color:#58dce7;min-width:130px;flex:1}
 <div class="instrument"><small>THRUST</small><b id="thrust">—</b></div>
 <div class="instrument"><small>BATTERY SOC</small><b id="soc">—</b></div>
 <div class="instrument"><small>MOTOR TEMP.</small><b id="temp">—</b></div>
+<div class="instrument"><small>ESC TEMP.</small><b id="escTemp">—</b></div>
+<div class="instrument"><small>BATTERY TEMP.</small><b id="battTemp">—</b></div>
 <div class="instrument"><small>ENERGY USED</small><b id="energy">—</b></div>
 </div>
 <div class="controls">
@@ -102,7 +104,7 @@ const gates=[[135,0],[290,-55],[445,65],[615,0],[760,0]];
 let state,keys={left:false,right:false};
 const clamp=(x,lo,hi)=>Math.max(lo,Math.min(hi,x));
 function reset(){
-  state={x:0,y:0,heading:0,v:15,soc:1,temps:{motor:M.ambient,esc:M.ambient,battery:M.ambient},
+  state={x:0,y:0,heading:0,v:15,soc:1,dist:0,temps:{motor:M.ambient,esc:M.ambient,battery:M.ambient},
          peaks:{motor:M.ambient,esc:M.ambient,battery:M.ambient},t:0,wh:0,gate:0,play:false,finished:false};
   $("throttle").value="65";$("start").textContent="▶ Start mission";
   $("result").style.display="none";$("brief").textContent="Steer through the rings using A/D or the arrow controls. Adjust throttle to balance thrust and battery use. Press Start to fly.";
@@ -130,7 +132,8 @@ function end(message){
   const reserve=state.soc>=.2;
   const inRange=Object.keys(state.temps).every(k=>state.peaks[k]<=M.limits[k]);
   $("result").style.display="block";
-  $("result").innerHTML="<strong>"+message+"</strong><div>Checkpoints: "+state.gate+"/5 · Energy: "+state.wh.toFixed(1)+" Wh · Charge left: "+(100*state.soc).toFixed(1)+"% · Example thermal thresholds: "+(inRange?"within range":"exceeded")+"</div><div>"+(reserve?"Battery reserve objective met.":"Battery reserve below 20%.")+" Temperature limits here are classroom examples, not hardware ratings.</div>";
+  const perKm=state.wh/Math.max(.001,state.dist/1000);
+  $("result").innerHTML="<strong>"+message+"</strong><div>Checkpoints: "+state.gate+"/5 · Energy: "+state.wh.toFixed(1)+" Wh · Charge left: "+(100*state.soc).toFixed(1)+"% · Example thermal thresholds: "+(inRange?"within range":"exceeded")+"</div><div>Energy efficiency: "+perKm.toFixed(1)+" Wh/km · "+(reserve?"Battery reserve objective met.":"Battery reserve below 20%.")+" Peak temperatures: motor "+state.peaks.motor.toFixed(1)+"°C, ESC "+state.peaks.esc.toFixed(1)+"°C, battery "+state.peaks.battery.toFixed(1)+"°C.</div><div>Temperature limits are classroom examples, not hardware ratings. Compare energy per distance across attempts.</div>";
 }
 function step(dt){
   if(!state.play||state.finished)return;
@@ -144,6 +147,7 @@ function step(dt){
   s.v=clamp(s.v+acceleration*dt,0,40);
   s.x+=Math.cos(s.heading)*s.v*dt;
   s.y+=Math.sin(s.heading)*s.v*dt;
+  s.dist+=s.v*dt;
   s.t+=dt;
   s.soc=clamp(s.soc-p[2]*dt/(3600*M.batteryAh),0,1);
   s.wh+=p[1]*dt/3600;
@@ -212,6 +216,10 @@ function render(){
   $("soc").textContent=(s.soc*100).toFixed(0)+"%";
   $("temp").textContent=s.temps.motor.toFixed(1)+" °C";
   $("temp").style.color=s.temps.motor>M.limits.motor?"#ff9b90":"#d8eaf1";
+  $("escTemp").textContent=s.temps.esc.toFixed(1)+" °C";
+  $("battTemp").textContent=s.temps.battery.toFixed(1)+" °C";
+  $("escTemp").style.color=s.temps.esc>M.limits.esc?"#ff9b90":"#d8eaf1";
+  $("battTemp").style.color=s.temps.battery>M.limits.battery?"#ff9b90":"#d8eaf1";
   $("energy").textContent=s.wh.toFixed(1)+" Wh";
   $("throttlePct").textContent=$("throttle").value+"%";
 }
