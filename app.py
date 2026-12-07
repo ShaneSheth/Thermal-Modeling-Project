@@ -777,7 +777,7 @@ elif page=='Flight game':
     design=st.session_state.get('workshop_analysis')
     active_choice=design[1] if design else Choice()
     st.caption(f'Hardware: {active_choice.motor} · {active_choice.battery} · {active_choice.propeller}. Change these in Build.')
-    components.html(game_html(active_choice,r),height=850,scrolling=False)
+    components.html(game_html(active_choice,r,capacity_retention=design[0][6]/100 if design else 1.),height=850,scrolling=False)
     st.caption('The game uses an approximate aerodynamic drag and steering model, not recorded M2/M3 trajectory data or validated aircraft flight dynamics. Its temperature thresholds are illustrative classroom settings.')
     st.button('Return to design workshop',on_click=go_to_page,args=('Propulsion workshop',),key='fly_to_build')
 
