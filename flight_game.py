@@ -33,7 +33,9 @@ def _lookup(choice: Choice, rho: float):
 
 def game_html(choice: Choice, run, capacity_retention: float = 1.) -> str:
     from propulsion import BATTERIES
-    if not .5 <= capacity_retention <= 1.:\n        raise ValueError("Capacity retention must be 50–100%.")\n    battery=BATTERIES[choice.battery]
+    if not .5 <= capacity_retention <= 1.:
+        raise ValueError("Capacity retention must be 50–100%.")
+    battery=BATTERIES[choice.battery]
     data=_lookup(choice,float(run.p["air"]["rho"])).copy()
     data.update({
         "batteryAh":battery.capacity_ah*capacity_retention,"ambient":float(run.ambient),
