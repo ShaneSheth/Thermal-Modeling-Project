@@ -658,10 +658,10 @@ if page=='Start here':
     </div>''',unsafe_allow_html=True)
 
 elif page=='Aircraft explorer':
-    heading('LIVE CONCEPTUAL AIRCRAFT','See heat moving through the flight','A smooth vector side view of the aircraft nose with continuous illustrative airflow particles. Components change color with the simulated temperature throughout the recorded mission.')
+    heading('INTERACTIVE AIRCRAFT INSPECTION','Look inside your aircraft','Click the battery, motor, ESC, wires, or propeller to understand its job. Switch between a translucent and solid shell. Then watch how component temperatures change during the recorded flight.')
     if error:=st.session_state.pop('experiment_error',None):
         st.error(error)
-    components.html(aircraft_html(r),height=625,scrolling=False)
+    components.html(aircraft_html(r),height=740,scrolling=False)
     st.markdown('### Try a controlled change')
     cols=st.columns(3)
     for col,label,note in zip(cols,['Hotter day','More current','Faster airflow'],['+10°C ambient','+15% takeoff and cruise current','+20% prescribed speed']):
@@ -777,7 +777,7 @@ elif page=='Flight game':
     design=st.session_state.get('workshop_analysis')
     active_choice=design[1] if design else Choice()
     st.caption(f'Hardware: {active_choice.motor} · {active_choice.battery} · {active_choice.propeller}. Change these in Build.')
-    components.html(game_html(active_choice,r),height=745,scrolling=False)
+    components.html(game_html(active_choice,r),height=850,scrolling=False)
     st.caption('The game uses an approximate aerodynamic drag and steering model, not recorded M2/M3 trajectory data or validated aircraft flight dynamics. Its temperature thresholds are illustrative classroom settings.')
     st.button('Return to design workshop',on_click=go_to_page,args=('Propulsion workshop',),key='fly_to_build')
 
