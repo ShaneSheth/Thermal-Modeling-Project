@@ -199,7 +199,7 @@ def motor_curve(choice: Choice, soc: float = 1., count: int = 120) -> dict:
 
 def mission_trace(choice: Choice, reference, *, takeoff_throttle: float = .82,
                   cruise_throttle: float = .58, initial_soc: float = 1.,
-                  sample_period_s: float = 1.) -> dict[str, np.ndarray]:
+                  capacity_retention: float = 1., sample_period_s: float = 1.) -> dict[str, np.ndarray]:
     """Replay a *prescribed* M2/M3 airspeed history through a coupled system.
 
     This does NOT predict aircraft speed or control a flight. Power, losses,
@@ -208,6 +208,8 @@ def mission_trace(choice: Choice, reference, *, takeoff_throttle: float = .82,
     choice.validate()
     if not 0 <= initial_soc <= 1 or not 0 <= takeoff_throttle <= 1 or not 0 <= cruise_throttle <= 1:
         raise ValueError("SOC and throttle must be within 0–1.")
+    if not 0.5 <= capacity_retention <= 1:
+        raise ValueError("Capacity retention must be between 50% and 100%.")
     t0 = np.asarray(reference.time,dtype=float)
     t = np.arange(t0[0],t0[-1],sample_period_s)
     t = np.r_[t,t0[-1]] if not len(t) or t[-1] != t0[-1] else t
@@ -237,7 +239,7 @@ def mission_trace(choice: Choice, reference, *, takeoff_throttle: float = .82,
             out[key][i]=value
         if i == len(t)-1:break
         dt=t[i+1]-time
-        out['soc'][i+1]=max(0.,out['soc'][i]-pt.current_a*dt/(3600*b.capacity_ah))
+        out['soc'][i+1]=max(0.,out['soc'][i]-pt.current_a*dt/(3600*b.capacity_ah*capacity_retention))
         for name,heat in [('motor',pt.motor_heat_w),('esc',pt.esc_heat_w),('battery',pt.battery_heat_w)]:
             cap,area,h_series=properties[name]
             h=float(np.interp(time,t0,h_series))
@@ -248,3 +250,26 @@ def mission_trace(choice: Choice, reference, *, takeoff_throttle: float = .82,
     out['throttle']=th
     out['energy_used_wh']=np.r_[0.,np.cumsum(.5*(out['electrical_w'][1:]+out['electrical_w'][:-1])*np.diff(t)/3600)]
     return out
+
+
+def motor_efficiency_grid(choice: Choice, count: int = 75) -> dict:
+    """Derived DC-motor efficiency surface vs RPM and applied-voltage fraction.
+
+    A physics-based *illustrative* surface, not a measured manufacturer map.
+    The zero/negative-torque region is masked out for clarity.
+    """
+    choice.validate()
+    m=MOTORS[choice.motor]; b=BATTERIES[choice.battery]
+    v=b.cells*4.0
+    throttle=np.linspace(.25,1.,13)
+    rpm=np.linspace(0.,v*m.kv,count)
+    omega=rpm[None,:]*(2*np.pi/60)
+    applied=throttle[:,None]*v
+    kt=60/(2*np.pi*m.kv)
+    im=np.maximum(0.,(applied-kt*omega)/m.winding_ohm)
+    torque=kt*(im-m.no_load_a)
+    shaft=np.maximum(0.,torque)*omega
+    input_w=applied*im
+    efficiency=np.divide(shaft,input_w,out=np.zeros_like(shaft),where=input_w>1e-8)
+    efficiency=np.where(torque>0,np.clip(efficiency*100,0,100),np.nan)
+    return dict(rpm=rpm,throttle_pct=throttle*100,efficiency_pct=efficiency)
