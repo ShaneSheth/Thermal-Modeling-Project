@@ -1,0 +1,6 @@
+# Keep the tested release that supports the aircraft's HTML iframe API.
+streamlit==1.68.0
+numpy>=2.0,<3
+scipy>=1.11
+plotly>=5.18
+pandas>=2.0
