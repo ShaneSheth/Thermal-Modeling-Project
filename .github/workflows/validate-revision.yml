@@ -1,0 +1,42 @@
+name: Validate thermal and propulsion revisions
+
+on:
+  push:
+    branches: [professor-revision]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt pytest
+      - name: Compile Python modules
+        run: python -m compileall -q app.py aircraft.py mission_view.py thermal_model.py propulsion.py workshop_view.py flight_game.py learning.py
+      - name: Check mission game JavaScript syntax
+        run: |
+          python - <<'PY'
+          from flight_game import game_html
+          from propulsion import Choice
+          from thermal_model import simulate
+          import re
+          document=game_html(Choice(),simulate(2))
+          match=re.search(r"<script>(.*?)</script>",document,re.S)
+          assert match, "Missing game script"
+          with open("/tmp/flight-game.js","w",encoding="utf-8") as f:
+              f.write(match.group(1))
+          PY
+          node --check /tmp/flight-game.js
+      - name: Run tests
+        run: python -m pytest -q

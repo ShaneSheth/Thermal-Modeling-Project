@@ -18,8 +18,11 @@ from aircraft import aircraft_html
 from mission_view import mission_playback_html
 from learning import insights,compare
 from design_system import COLORS,STYLE_TOKENS
+from workshop_view import render_workshop
+from flight_game import game_html
+from propulsion import Choice
 
-st.set_page_config(page_title='Thermal Learning Studio | USC AeroDesign',page_icon='✈️',layout='wide',initial_sidebar_state='auto')
+st.set_page_config(page_title='Aircraft Propulsion Lab | USC AeroDesign',page_icon='✈️',layout='wide',initial_sidebar_state='auto')
 
 CSS='''
 <style>
@@ -106,7 +109,7 @@ button[kind="primary"]:enabled:hover{background:#78e6ed!important;}
 .mode-note{border-left:3px solid #46d6e4;background:#142537;padding:12px 17px;border-radius:0 8px 8px 0;color:#bad0df;font-size:14px;margin:10px 0 20px}
 .disclaimer{font-size:12px;color:#8caabc;padding:13px 0 4px;line-height:1.65}
 .learning-path {
-  container-type:inline-size;list-style:none;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));
+  container-type:inline-size;list-style:none;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));
   margin:0 0 clamp(1rem,2vw,1.6rem);padding:0!important;border:1px solid var(--line-soft);
   border-radius:10px;overflow:hidden;background:linear-gradient(180deg,var(--surface),#0e1929);
 }
@@ -123,7 +126,8 @@ button[kind="primary"]:enabled:hover{background:#78e6ed!important;}
 }
 .learning-path [aria-current="step"] .step-index{color:#92eef4;}
 @container(max-width:610px){
-  .learning-path li{flex-direction:column;gap:.26rem;padding:.52rem .06rem;font-size:clamp(.64rem,2.45cqw,.82rem)}
+  .learning-path{display:flex;overflow-x:auto;}
+  .learning-path li{flex:0 0 102px;flex-direction:column;gap:.26rem;padding:.52rem .06rem;font-size:.75rem}
   .learning-path .step-index{font-size:.64rem;}
 }
 .st-key-learning_footer{border-top:1px solid var(--line-soft);padding-top:1.1rem;margin-top:.65rem;}
@@ -139,9 +143,11 @@ st.markdown(CSS,unsafe_allow_html=True)
 
 STAGES={
     'Start here':'Welcome',
-    'Aircraft explorer':'Explore',
+    'Aircraft explorer':'Inspect',
+    'Propulsion workshop':'Build',
     'Simulation dashboard':'Simulate',
     'Experiment lab':'Experiment',
+    'Flight game':'Fly',
     'Design challenges':'Challenge',
 }
 TOOLS={
@@ -596,8 +602,8 @@ st.session_state.ambient=st.session_state.ambient
 
 with st.sidebar:
     st.markdown('<div class="eyebrow">USC AERODESIGN · THERMAL LAB</div>',unsafe_allow_html=True)
-    st.markdown('### Thermal Learning Studio')
-    st.caption('Understand heat. Change the design. Test your prediction.')
+    st.markdown('### Aircraft Propulsion Lab')
+    st.caption('Inspect. Build. Simulate. Fly. Learn.')
     st.divider()
     st.session_state.page_navigation=st.session_state.page
     st.radio('Navigation',list(PAGE_LABELS),format_func=PAGE_LABELS.__getitem__,key='page_navigation',
@@ -622,16 +628,17 @@ a=analyse(r)
 if page=='Start here':
     st.markdown('''<div class="welcome-intro">
       <div class="hero">
-        <h1>How does an electric aircraft stay cool?</h1>
-        <p>The battery, electronic speed controller (ESC), and motor generate heat during flight. Airflow carries some of that heat away. Follow their temperatures through a flight and see how changing one condition affects the result.</p>
+        <h1>How can you power an airplane and keep it cool?</h1>
+        <p><strong>Propulsion</strong> is what makes an aircraft move forward. A battery sends electricity through a controller to a motor, which spins a propeller and pushes air backward. That makes the airplane move forward! But some energy becomes heat. Can you pick a good design, fly a mission, and land with battery power left?</p>
       </div>
       <section aria-labelledby="welcome-how">
-        <h2 id="welcome-how">How to use the studio</h2>
+        <h2 id="welcome-how">Your flight adventure — start here</h2>
         <ol class="welcome-steps" role="list">
-          <li><span class="step-number" aria-hidden="true">1</span><div><h3>Explore</h3><p>Find the battery, ESC, and motor in the animated cutaway.</p></div></li>
-          <li><span class="step-number" aria-hidden="true">2</span><div><h3>Run</h3><p>Simulate a flight and see when each component heats up.</p></div></li>
-          <li><span class="step-number" aria-hidden="true">3</span><div><h3>Experiment</h3><p>Change one condition and compare temperatures with the previous run.</p></div></li>
-        </ol>
+          <li><span class="step-number" aria-hidden="true">1</span><div><h3>Inspect</h3><p>Look inside the aircraft. Select a part to discover its job.</p></div></li>
+           <li><span class="step-number" aria-hidden="true">2</span><div><h3>Build</h3><p>Choose a motor, battery, and propeller. Predict the results.</p></div></li>
+           <li><span class="step-number" aria-hidden="true">3</span><div><h3>Simulate</h3><p>Watch the real flight data and see how temperatures change.</p></div></li>
+           <li><span class="step-number" aria-hidden="true">4</span><div><h3>Fly</h3><p>Steer through checkpoints and keep enough battery power to land.</p></div></li>
+         </ol>
       </section>
       <section class="welcome-panel" aria-labelledby="welcome-energy">
         <h2 id="welcome-energy">Energy through the aircraft</h2>
@@ -651,10 +658,10 @@ if page=='Start here':
     </div>''',unsafe_allow_html=True)
 
 elif page=='Aircraft explorer':
-    heading('LIVE CONCEPTUAL AIRCRAFT','See heat moving through the flight','A smooth vector side view of the aircraft nose with continuous illustrative airflow particles. Components change color with the simulated temperature throughout the recorded mission.')
+    heading('INTERACTIVE AIRCRAFT INSPECTION','Look inside your aircraft','Click the battery, motor, ESC, wires, or propeller to understand its job. Switch between a translucent and solid shell. Then watch how component temperatures change during the recorded flight.')
     if error:=st.session_state.pop('experiment_error',None):
         st.error(error)
-    components.html(aircraft_html(r),height=625,scrolling=False)
+    components.html(aircraft_html(r),height=740,scrolling=False)
     st.markdown('### Try a controlled change')
     cols=st.columns(3)
     for col,label,note in zip(cols,['Hotter day','More current','Faster airflow'],['+10°C ambient','+15% takeoff and cruise current','+20% prescribed speed']):
@@ -662,6 +669,11 @@ elif page=='Aircraft explorer':
             st.button(label,use_container_width=True,key='air_'+label,on_click=apply_experiment,args=(label,))
             st.caption(note)
     st.markdown('<div class="disclaimer">The side view is a conceptual cutaway, not a CAD-accurate 3D reconstruction. Particle paths are illustrative; they do not represent computed streamlines or CFD.</div>',unsafe_allow_html=True)
+
+elif page=='Propulsion workshop':
+    heading('PROPULSION DESIGN WORKSHOP','Build an aircraft power system',
+            'Choose a motor, battery, and propeller. Watch how electrical energy becomes torque and thrust, and see how each choice changes the results.')
+    render_workshop(r)
 
 elif page=='Simulation dashboard':
     heading('MISSION PLAYBACK','Simulate a flight')
@@ -758,6 +770,16 @@ elif page=='Experiment lab':
             save_run(save_label)
             st.success('Saved for before-and-after comparison.')
     st.button('View results & comparison',key='experiment_results',on_click=go_to_page,args=('Results & comparison',))
+
+elif page=='Flight game':
+    heading('FLIGHT MISSION · INTERACTIVE','Can you fly the route and land?',
+            'This separate educational game lets you steer, change throttle, collect checkpoints, and watch battery energy and component heat. Flight motion is deliberately simplified.')
+    design=st.session_state.get('workshop_analysis')
+    active_choice=design[1] if design else Choice()
+    st.caption(f'Hardware: {active_choice.motor} · {active_choice.battery} · {active_choice.propeller}. Change these in Build.')
+    components.html(game_html(active_choice,r,capacity_retention=design[0][6]/100 if design else 1.),height=850,scrolling=False)
+    st.caption('The game uses an approximate aerodynamic drag and steering model, not recorded M2/M3 trajectory data or validated aircraft flight dynamics. Its temperature thresholds are illustrative classroom settings.')
+    st.button('Return to design workshop',on_click=go_to_page,args=('Propulsion workshop',),key='fly_to_build')
 
 elif page=='Design challenges':
     heading('ENGINEERING SCENARIOS','Meet a design objective',

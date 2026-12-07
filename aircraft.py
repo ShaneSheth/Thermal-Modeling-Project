@@ -56,6 +56,12 @@ def aircraft_html(run: Run, *, mission: MissionPlayback | None = None) -> str:
 #aircraft{display:block;width:100%;height:auto;max-height:505px}
 .airframe{stroke:#a1b7c3;stroke-width:1.35;stroke-linejoin:round}.detail{fill:none;stroke:#a8c0cd;stroke-opacity:.44;stroke-width:1.15;stroke-linecap:round;stroke-linejoin:round}
 .comp{transition:fill .12s linear;stroke:#e3edf1;stroke-opacity:.5;stroke-width:1.1}
+.inspect-hit{cursor:pointer;pointer-events:all}.inspect-hit:hover{filter:brightness(1.25)}.inspect-hit:focus{outline:3px solid #f6c16b;outline-offset:4px}
+.inspector{display:flex;align-items:flex-start;gap:16px;flex-wrap:wrap;border-top:1px solid #31516a;border-bottom:1px solid #31516a;background:#132b3d;padding:13px 20px;min-height:91px}
+.inspector .intro{max-width:175px;color:#78dce7;letter-spacing:.09em;font:700 11px monospace}
+.inspector .details{flex:1;min-width:250px}.inspector strong{font-size:15px}.inspector p{margin:4px 0;color:#c5d8e4;line-height:1.45}
+.inspector small{color:#91b3c5}.xray-control{border:1px solid #477d90;background:#163a4d;color:#d9f4f5;border-radius:7px;padding:8px;cursor:pointer}
+
 .leader{fill:none;stroke:#b2ccda;stroke-opacity:.69;stroke-width:1.15;stroke-linejoin:round;stroke-linecap:round}.anchor{fill:#d6e6ed;stroke:#223747;stroke-width:1.25}
 .readout text{paint-order:stroke;stroke:#101e2d;stroke-width:3.5;stroke-linejoin:round}.componentText{fill:#afc9d7;font-weight:690;font-size:15px;letter-spacing:1.7px}.temp{fill:#f4f9fb;font-size:24px;font-weight:730;font-variant-numeric:tabular-nums}
 .flow-guide{fill:none;stroke:#7ad9e7;stroke-width:1;opacity:.17}.flow-guide.outer{opacity:.10}
@@ -158,7 +164,7 @@ MISSION_BEFORE
 <path d="M833 389 L837 386.8 L841 389 V393 L837 395.2 L833 393 Z" fill="#a2b7c4"/>
 
 <!-- The shell continues off frame, framing the forward-fuselage cutaway. -->
-<use href="#fuselageShape" fill="url(#skin)" class="airframe"/>
+<use id="fuselageSkin" href="#fuselageShape" fill="url(#skin)" fill-opacity=".28" class="airframe"/>
 <g clip-path="url(#fuselageClip)">
   <path d="M205 261 C286 293 344 303 424 307 C554 316 694 308 838 294
     C952 283 1071 280 1186 277 L1186 285 C1068 292 951 298 839 310 C691 327 538 331 420 322
@@ -196,6 +202,8 @@ MISSION_BEFORE
     C632 285 640 291 653 301 M640 248 H653 Q675 248 677 270 L683 297"
     fill="none" stroke="#819baa" stroke-width="2.1" stroke-linecap="round"/>
 
+  <path id="wireHit" class="inspect-hit" d="M325 258 C348 258 358 274 385 278 C418 283 453 283 480 283 L620 285 C632 285 640 291 653 301"
+    fill="none" stroke="transparent" stroke-width="17" pointer-events="stroke"/>
   <!-- Motor mount and bell housing share the propeller axis at y=245. -->
   <ellipse id="motorGlow" cx="280" cy="245" rx="47" ry="23" fill="#4cd6e3" opacity=".14" filter="url(#blur)"/>
   <path d="M329 231 L348 212 L355 211 V282 L348 282 L329 260 Z"
@@ -203,7 +211,7 @@ MISSION_BEFORE
   <path d="M349 220 V274" stroke="#bdced7" stroke-opacity=".43" stroke-width="1.4"/>
   <path d="M228 245 H251" stroke="#a6b9c5" stroke-width="6"/>
   <rect x="240" y="235" width="17" height="20" rx="2" fill="url(#metal)" stroke="#8ca8b8"/>
-  <path id="motorComponent" class="comp" d="M249 233 L256 227 H316 Q322 227 325 233
+  <path id="motorComponent" class="comp inspect-hit" d="M249 233 L256 227 H316 Q322 227 325 233
     L328 238 V253 L324 259 Q322 263 316 263 H256 L249 257 Z" fill="#2fc4dc"/>
   <path d="M257 229 V261 M262 228 V262 M317 229 V261" fill="none" stroke="#203645" stroke-opacity=".68" stroke-width="1.85"/>
   <path d="M273 236 H298 M273 254 H298 M306 236 H311 M306 254 H311"
@@ -215,7 +223,7 @@ MISSION_BEFORE
   <path d="M434 279 H652 L646 289 H440 Z" fill="url(#metal)" stroke="#8da7b9" stroke-width="1.05"/>
   <path d="M451 288 L447 295 M638 288 L634 294" stroke="#91adbe" stroke-width="2.3"/>
   <rect x="634" y="241" width="16" height="15" rx="2.5" fill="#637e91" stroke="#93aebe"/>
-  <rect id="batteryComponent" class="comp" x="447" y="231" width="194" height="49" rx="6" fill="#2fc4dc"/>
+  <rect id="batteryComponent" class="comp inspect-hit" x="447" y="231" width="194" height="49" rx="6" fill="#2fc4dc"/>
   <path d="M455 236 H631 M455 275 H631" fill="none" stroke="#e3f3f5" stroke-opacity=".42" stroke-width="1.25" stroke-linecap="round"/>
   <path d="M448 239 Q448 232 455 232 H460 V279 H455 Q448 279 448 272 Z M627 232 H633 Q640 232 640 239
     V272 Q640 279 633 279 H627 Z" fill="#193647" opacity=".7"/>
@@ -234,11 +242,12 @@ MISSION_BEFORE
 <path d="M202 225 H208 V265 H202 Z" fill="#526e82" stroke="#a0b8c6" stroke-width="1.1"/>
 <path d="M208 225 V265" stroke="#1c3244" stroke-width="1.6"/>
 
+<circle id="propellerHit" class="inspect-hit" cx="187" cy="245" r="31" fill="transparent" stroke="none"/>
 <!-- The ESC passes through the belly opening, leaving its cooling fins exposed. -->
 <ellipse id="escGlow" cx="683" cy="318" rx="47" ry="25" fill="#4cd6e3" opacity=".13" filter="url(#blur)"/>
 <path d="M631 304 L728 300 Q733 300 732 304 L728 314 L634 319 Z"
   fill="#273f50" stroke="#a0b6c4" stroke-width="1.15"/>
-<path id="escComponent" class="comp" d="M651 294 L713 292 Q719 292 719 298 L715 332
+<path id="escComponent" class="comp inspect-hit" d="M651 294 L713 292 Q719 292 719 298 L715 332
   Q714 338 708 339 L656 341 Q650 341 650 335 L645 302 Q644 295 651 294 Z" fill="#2fc4dc"/>
 <path d="M644 308 L720 305 L719 311 L646 314 Z" fill="#203a4d" stroke="#94adb9" stroke-width="1"/>
 <path d="M653 319 L712 316 M654 325 L711 322 M655 331 L710 328 M657 336 L708 333"
@@ -269,6 +278,7 @@ MISSION_BEFORE
   <text y="-27" class="componentText">ESC</text><text id="escTemp" class="temp">—°C</text>
 </g></g>
 </svg>
+INSPECTION_PANEL
 MISSION_CONTROLS
 </div>
 <script>
@@ -277,6 +287,34 @@ const missionConfig=MISSION_CONFIG;
 const missionData=MISSION_PAYLOAD;
 const el=(x)=>document.getElementById(x);
 const N=data.time.length, total=data.time[N-1];
+const inspectPanel=el('inspectionPanel');
+if(inspectPanel){
+  const details={
+    battery:['Battery','Stores chemical energy and supplies electrical power.','Why it heats up: current passing through internal resistance causes I²R heating.'],
+    esc:['Electronic speed controller (ESC)','Regulates the electrical power delivered to the motor.','Why it heats up: switching and conduction losses. Cooling is helped by its partial exposure to airflow.'],
+    motor:['Motor','Converts electrical power into shaft torque and RPM to spin the propeller.','Why it heats up: winding resistance and mechanical/electromagnetic losses.'],
+    wire:['Power cables','Carry current between the battery, ESC, and motor.','Why it matters: wires have resistance; large currents can cause losses. Cable heating is not separately solved by this model.'],
+    propeller:['Propeller','Accelerates air backward and generates thrust to move the aircraft forward.','Why it matters: the propeller load determines motor torque demand. This legacy flight view does not solve thrust.']
+  };
+  for(const [id,name] of [['batteryComponent','battery'],['escComponent','esc'],['motorComponent','motor'],['wireHit','wire'],['propellerHit','propeller']]){
+    const part=el(id);part.setAttribute('tabindex','0');part.setAttribute('role','button');
+    part.setAttribute('aria-label','Inspect '+details[name][0]);
+    const inspect=()=>{
+      const [title,body,note]=details[name];
+      el('inspectTitle').textContent=title;el('inspectText').textContent=body;
+      el('inspectNote').textContent=note;
+    };
+    part.addEventListener('click',inspect);
+    part.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();inspect();}});
+  }
+  el('xrayToggle').addEventListener('click',()=>{
+    const skin=el('fuselageSkin');const opacity=skin.getAttribute('fill-opacity');
+    const isOpaque=opacity==='.88';
+    skin.setAttribute('fill-opacity',isOpaque?'.28':'.88');
+    el('xrayToggle').textContent=isOpaque?'Show solid shell':'Show transparent shell';
+  });
+}
+
 const play=el('play'), timeline=el('timeline'), clock=el('clock'), airspeed=el('speed'), rateControl=el('rate');
 const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
 const missionMode=missionConfig!==null;
@@ -458,6 +496,11 @@ scheduleFrame();
         'MISSION_STAGE': ' mission-stage' if mission else '',
         'MISSION_BEFORE': mission.before_aircraft if mission else '',
         'MISSION_CONTROLS': mission.after_aircraft if mission else explore_controls,
+        'INSPECTION_PANEL': '' if mission else '''<div class="inspector" id="inspectionPanel">
+          <div class="intro">CLICK PARTS TO INSPECT<br/><button id="xrayToggle" class="xray-control">Show solid shell</button></div>
+          <div class="details"><strong id="inspectTitle">Choose a component above</strong>
+          <p id="inspectText">Select the battery, wires, ESC, motor, or propeller to learn what it does.</p>
+          <small id="inspectNote">The translucent shell shows the packaging inside the aircraft. Temperature colors are modeled averages.</small></div></div>''',
         'MISSION_CONFIG': _script_data(config),
         'MISSION_PAYLOAD': _script_data(mission.payload or {}) if mission else '{}',
         'MISSION_SCRIPT': mission.script if mission else '',

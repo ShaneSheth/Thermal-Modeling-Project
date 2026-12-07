@@ -34,9 +34,7 @@ def test_simulate_embeds_aircraft_and_plot_in_one_mission_player():
 
     app.button(key='previous_stage').click().run()
     assert not app.exception
-    (frame,) = app.get('iframe')
-    assert 'id="aircraft"' in frame.proto.srcdoc
-    assert 'id="missionChart"' not in frame.proto.srcdoc
+    assert app.session_state['page'] == 'Propulsion workshop'
 
     app.button(key='next_stage').click().run()
     assert not app.exception

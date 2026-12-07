@@ -1,15 +1,19 @@
-# Thermal Learning Studio — Python / Streamlit
+# Aircraft Propulsion Lab — Design, Fly & Explore
 
-A visual, educational interface for the USC AeroDesign electric propulsion thermal model. Ported directly from Revision 4 of the MATLAB project, **using actual Mission 2 and Mission 3 velocity histories** in `V1_freeze (1).mat`.
+An educational interactive aircraft propulsion workshop using a recorded USC AeroDesign mission thermal model and a **separate illustrative coupled propulsion model**. The original MATLAB-derived M2/M3 thermal solver remains available and numerically unchanged. The new electric propulsion workshop adds example battery, ESC, motor, and propeller behavior; the separate browser flight game provides simplified steerable mission gameplay.
+
+The `professor-revision` branch is under development. The existing live app on `main` is unchanged until the branch is intentionally merged.
 
 ## What it does
 
-Follow **Welcome → Explore → Simulate → Experiment → Challenge** or jump to any stage from the sidebar. Previous and Next keep your inputs and results in the current session.
+Follow **Welcome → Inspect → Build → Simulate → Experiment → Fly → Challenge** or jump to any stage from the sidebar. Previous and Next keep your inputs and results in the current session.
 
-- **Welcome** introduces why the aircraft heats up, the battery-to-propeller energy path, and the thermal color scale.
-- **Explore** shows the nose-mounted motor, internal battery, and partially exposed ESC in an animated SVG cutaway with illustrative airflow.
-- **Simulate** runs the selected flight in a mission playback console. One timeline synchronizes the animated cutaway, component temperatures, and temperature chart. Jump to takeoff or cruise when those phases are present, or scrub to any point in the run.
+- **Welcome** introduces propulsion, the battery-to-propeller energy path, and the simulation/game workflow in approachable terms.
+- **Inspect** shows the nose-mounted motor, internal battery, partly exposed ESC, wires and propeller in an animated SVG cutaway. The fuselage shell can be toggled between translucent and more opaque, and selecting a component reveals its purpose.
+- **Build** is a new propulsion design workshop: select from **illustrative** motors, batteries and propellers, vary mission throttle and initial SOC, inspect motor torque/power curves and a derived efficiency surface, plot thrust vs airspeed, and view charge, voltage sag, energy use, power flow, and lumped temperatures. The optional capacity-retention slider is an educational aging *scenario*, not a degradation-rate model.
+- **Simulate** runs the selected recorded thermal flight in a mission playback console. One timeline synchronizes the animated cutaway, component temperatures, and temperature chart. Jump to takeoff or cruise when those phases are present, or scrub to any point in the run.
 - **Experiment** lets you change one input, predict the outcome, and overlay the new temperature curves on the baseline. Advanced changes and design presets are available in an expandable section.
+- **Fly** is a separate 2D browser game with left/right steering, throttle, checkpoints, landing, battery charge, temperature monitoring and energy-per-distance feedback. It uses deliberately simplified planar motion with propulsion sample points from the new model and is not an aircraft flight-dynamics solver.
 - **Challenge** offers four classroom objectives for either recorded flight profile, M2 or M3. Run an attempt to see measured model outputs against each target and get a heuristic classroom score.
 - **Results & comparison** opens from Simulate, Experiment, or the sidebar. It includes physics explanations, saved-run comparisons, and CSV export.
 - **Model parameters** is an optional advanced tool. Explorer has 22+ numerical controls and model switches, Student adds physical properties, and Engineer exposes the full model. All levels run the same solver.
@@ -47,7 +51,17 @@ In [Streamlit Community Cloud](https://share.streamlit.io/), select repository `
 
 The app, its Python modules, and `requirements.txt` sit at the repository root alongside the MATLAB project. The app loads the existing `V1_freeze (1).mat` from the same directory as `thermal_model.py`. Community Cloud installs the packages from `requirements.txt` and applies the theme from `.streamlit/config.toml`. The app uses the bundled mission data and needs no secrets.
 
-## Model & limitations
+## New propulsion teaching model
+
+- `propulsion.py` estimates motor operating points using an approximate DC motor back-EMF relationship, battery sag and ESC efficiency, plus generic advance-ratio propeller coefficient curves.
+- `workshop_view.py` exposes motor torque/power/efficiency behavior, loaded RPM and thrust, battery SOC and voltage curves, estimated recorded-phase electrical energy, a power-flow Sankey graphic and an illustrative climb gravitational-energy floor.
+- Example motors, batteries and propellers are invented *teaching archetypes*, not manufacturer-tested components. Current ratings, motor maps, prop coefficients and simplified discharge characteristics must not be used for aircraft hardware selection.
+- Coupled design runs use the recorded mission *airspeed as an imposed input*, not thrust-predicted performance. The old thermal solver's flight results do **not** automatically change when you select hardware in Build.
+- The game uses a lightweight top-down world with simplified drag, turn rate and acceleration. Browser calculations sample the same approximate propulsion model. There is no aerodynamic trim, lift/stall physics, 6-DOF motion, real trajectory validation, or numerical coupling back to the recorded M2/M3 solver.
+- Battery cycle-life degradation, electrochemical voltage dynamics, propeller blade-element aerodynamics, validated motor efficiency maps and spatial temperature hotspots are **not** implemented. The capacity-retention control is only a scenario.
+- All classroom temperature thresholds are *demonstration limits*, not verified component safety limits.
+
+## Original thermal model & limitations
 
 The model solves, separately for each component,
 
