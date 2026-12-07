@@ -24,5 +24,19 @@ jobs:
           python -m pip install -r requirements.txt pytest
       - name: Compile Python modules
         run: python -m compileall -q app.py aircraft.py mission_view.py thermal_model.py propulsion.py workshop_view.py flight_game.py learning.py
+      - name: Check mission game JavaScript syntax
+        run: |
+          python - <<'PY'
+          from flight_game import game_html
+          from propulsion import Choice
+          from thermal_model import simulate
+          import re
+          document=game_html(Choice(),simulate(2))
+          match=re.search(r"<script>(.*?)</script>",document,re.S)
+          assert match, "Missing game script"
+          with open("/tmp/flight-game.js","w",encoding="utf-8") as f:
+              f.write(match.group(1))
+          PY
+          node --check /tmp/flight-game.js
       - name: Run tests
         run: python -m pytest -q
