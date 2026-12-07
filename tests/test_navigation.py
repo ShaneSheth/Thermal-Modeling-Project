@@ -23,8 +23,8 @@ def test_learning_stages_allow_forward_backward_and_direct_navigation():
     app = AppTest.from_file(str(APP), default_timeout=10).run()
     assert not app.exception
     assert app.session_state['page'] == 'Start here'
-    assert app.sidebar.radio(key='page_navigation').options[:5] == [
-        'Welcome', 'Explore', 'Simulate', 'Experiment', 'Challenge',
+    assert app.sidebar.radio(key='page_navigation').options[:7] == [
+        'Welcome', 'Inspect', 'Build', 'Simulate', 'Experiment', 'Fly', 'Challenge',
     ]
     assert app.button(key='previous_stage').disabled
 
@@ -33,15 +33,18 @@ def test_learning_stages_allow_forward_backward_and_direct_navigation():
     assert app.sidebar.radio(key='page_navigation').value == 'Aircraft explorer'
     app.button(key='next_stage').click().run()
     assert not app.exception
+    assert app.session_state['page'] == 'Propulsion workshop'
+    app.button(key='next_stage').click().run()
+    assert not app.exception
     assert app.session_state['page'] == 'Simulation dashboard'
     app.button(key='previous_stage').click().run()
     assert not app.exception
-    assert app.session_state['page'] == 'Aircraft explorer'
+    assert app.session_state['page'] == 'Propulsion workshop'
 
     show_page(app, 'Design challenges')
     app.button(key='previous_stage').click().run()
     assert not app.exception
-    assert app.session_state['page'] == 'Experiment lab'
+    assert app.session_state['page'] == 'Flight game'
     app.button(key='next_stage').click().run()
     assert not app.exception
     assert app.session_state['page'] == 'Design challenges'
