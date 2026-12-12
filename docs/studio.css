@@ -295,3 +295,13 @@ main:has(#fly:not([hidden])){max-width:1680px;padding-inline:clamp(12px,2.4vw,38
 .live-coach{padding:8px;border:1px solid #c7d1bc;border-radius:4px;background:#edf0e2;font-size:11px;color:#41553d;line-height:1.4}
 .live-coach p{margin:4px 0 0}.live-coach[data-coach=warning]{border-color:#b58a3f;background:#f6ecd5}.live-coach[data-coach=critical]{border-color:#b65c3c;background:#f1ddd0}
 .course-preview{font-size:11px;color:#53684e;border:1px solid #cbd3bf;border-radius:4px;padding:5px 8px;background:#f5f3e9}.course-preview summary{cursor:pointer;font-weight:650}.course-preview svg{display:block;width:100%;max-height:190px}.course-preview p{margin:3px 0}
+
+#hero-aircraft .finished-art{display:none}
+#hero-aircraft.plain-aircraft .finished-art{display:inline}
+#hero-aircraft.plain-aircraft .assembly-art{display:none}
+#hero-aircraft .assembly-art{display:inline}
+#fly #live-coach{margin:8px 0 0;font-size:12px}
+#fly #live-coach p{margin:5px 0 0}
+#fly .flight-experiment[data-impact=better]{background:#e0ebd7;border-color:#63845a}
+#fly .flight-experiment[data-impact=worse]{background:#f1ddd0;border-color:#b65c3c}
+#fly .flight-control[data-alert]::after{content:"ADJUST TO HELP";display:block;font:600 9px ui-monospace,monospace;color:#945536;margin:3px 0}

@@ -109,6 +109,10 @@ try{
  await page.screenshot({path:"web-preview/07-flight.png",fullPage:true});
  await page.locator("#flight-reset").click();
  assert.equal(await page.locator("#flight-soc").innerText(),"100%");
+ await page.locator('[data-route="build"]').click();await page.locator("#fly-starter").click();await page.locator("#fly").waitFor({state:"visible"});
+ await page.locator("#flight-start").click();await page.waitForFunction(()=>document.querySelector("#fly [data-alert]")!==null,{},{timeout:30000});
+ await page.locator("#flight-cooling").fill("300");await page.locator("#target-speed").fill("18");assert.match(await page.locator("#control-experiment").textContent(),/Estimated immediate change/);
+ await page.locator("#flight-reset").click();
  assert.match(await page.locator("#flight-checkpoints").innerText(),/Stage 1/);
  assert.equal(await page.locator("#course-map svg").count(),1);
  assert.match(await page.locator("#live-coach").innerText(),/Live readings in range/);

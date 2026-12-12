@@ -52,3 +52,16 @@ const rightTurn=startFlight(DEFAULT);stepFlight(DEFAULT,rightTurn,{throttle:.6,r
 
 import {assess} from "../docs/guidance.mjs";
 const live=startFlight(DEFAULT),p=point(DEFAULT,0,20);live.thermal.motor=65;assert(assess(DEFAULT,live,p).some(i=>i.id==="motor"&&i.controls.includes("flight-cooling")));live.thermal.motor=40;assert.equal(assess(DEFAULT,live,p).length,0);
+
+// Fly the starter until a real red motor warning, then use the actual available controls.
+const recoverConfig={...STARTER},recover=startFlight(recoverConfig);let changed=false,red=false,cleared=false,changeAt=0;
+for(let i=0;i<12000&&!recover.done;i++){
+ stepFlight(recoverConfig,recover,autopilot(recoverConfig,recover,changed?18:24),.025);
+ const issue=assess(recoverConfig,recover,recover.lastPoint).find(x=>x.id==="motor");
+ if(!changed&&recover.airborne&&issue?.level==="critical"){red=true;changed=true;changeAt=recover.thermal.time;recoverConfig.cooling=3;}
+ if(changed&&recover.thermal.time>changeAt+2&&!issue)cleared=true;
+}
+assert(red&&changed&&cleared,"Starter must develop a real critical warning and recover to normal after speed/cooling changes");
+assert(recover.success,"Adjusted starter must still land");
+assert(recover.thermal.peak.motor>=60,"Historical violation must remain in debrief");
+console.log("Live recovery: warning triggered and cleared with actual control changes; course completed.");

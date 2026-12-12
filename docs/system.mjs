@@ -17,7 +17,7 @@ export const PROPS=[
 ];
 export const ESCS=[{name:"Standard ESC",eta:.96,max:60},{name:"Efficient ESC",eta:.98,max:80},{name:"Low-loss ESC",eta:.99,max:100}];
 export const DEFAULT=Object.freeze({motor:1,battery:1,prop:1,esc:1,ambient:25,cooling:1,health:1});
-export const STARTER=Object.freeze({...DEFAULT,esc:0,prop:2,ambient:35,cooling:.6});
+export const STARTER=Object.freeze({...DEFAULT,esc:0,prop:2,ambient:30,cooling:.6});
 export const LIMITS={motor:60,esc:60,battery:60}; // classroom limits only
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 export function point(config,throttle,speed,soc=1){
@@ -48,6 +48,7 @@ export function motorCurve(c,duty=.65,count=61){
  return Array.from({length:count},(_,i)=>{const rpm=i/(count-1)*m.kv*v,current=Math.max(0,(v-rpm/m.kv)/m.r),torque=kt*Math.max(0,current-m.i0),power=torque*rpm*2*Math.PI/60;return {rpm,torque,power,current,eff:current&&v?power/(current*v):0};});
 }
 export function coolingH(speed,length){return .664*Math.sqrt(1.18*Math.max(0,speed)*length/1.85e-5)*.71**(1/3)*.026/length;}
+export function thermalRates(c,state,p,v){return {motor:(p.motorHeat-coolingH(v,.067)*c.cooling*.0183*(state.motor-c.ambient))/(.595*600),esc:(p.escHeat-coolingH(v,.071)*c.cooling*.0065*(state.esc-c.ambient))/(.150*700),battery:(p.batteryHeat-5*.04236*(state.battery-c.ambient))/(1.04*1000)};}
 export function newState(c,soc=1){return {time:0,soc,wh:0,motor:c.ambient,esc:c.ambient,battery:c.ambient,peak:{motor:c.ambient,esc:c.ambient,battery:c.ambient},warning:[]};}
 export function advance(c,s,p,v,dt){
  const b=BATTERIES[c.battery];

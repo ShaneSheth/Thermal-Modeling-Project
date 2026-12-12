@@ -1,4 +1,4 @@
-import {point,newState,advance,PROPS} from "./system.mjs";
+import {point,newState,advance,PROPS,thermalRates} from "./system.mjs";
 import {GATES,runway,renderFlight} from "./airframe3d.mjs";
 import {courseProgress} from "./course.mjs";
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
@@ -25,7 +25,9 @@ export function stepFlight(c,s,input,dt){
  s.verticalSpeed=(s.alt-oldAltitude)/Math.max(dt,1e-9);
  const distance=s.speed*dt;s.dist+=distance;s.x+=distance*Math.cos(s.heading);s.y+=distance*Math.sin(s.heading);
  s.rotor=(s.rotor+dt*p.rpm*2*Math.PI/60)% (2*Math.PI);
+ const before={motor:s.thermal.motor,esc:s.thermal.esc,battery:s.thermal.battery};
  advance(c,s.thermal,p,s.speed,dt);
+ s.rates=Object.fromEntries(Object.keys(before).map(k=>[k,(s.thermal[k]-before[k])/dt]));
  s.peakCurrent=Math.max(s.peakCurrent||0,p.current);s.peakMotorCurrent=Math.max(s.peakMotorCurrent||0,p.motorCurrent);s.minVoltage=Math.min(s.minVoltage??Infinity,p.voltage);s.lossWh??={motor:0,esc:0,battery:0};s.firstLimit??={};for(const k of ["motor","esc","battery"]){s.lossWh[k]+=p[k+"Heat"]*dt/3600;if(s.thermal[k]>60&&s.firstLimit[k]===undefined)s.firstLimit[k]=s.thermal.time;}
  if(s.airborne&&s.gate<GATES.length){s.cruiseTime=(s.cruiseTime||0)+dt;s.cruiseSpeedSum=(s.cruiseSpeedSum||0)+s.speed*dt;}
  if(s.thermal.time-s.samples.at(-1).time>=1)s.samples.push({time:s.thermal.time,motor:s.thermal.motor,esc:s.thermal.esc,battery:s.thermal.battery});
@@ -78,7 +80,10 @@ export function mountFlight(canvas,{getConfig,onUpdate,onFinish,cockpit=null}){
  let c=getConfig(),s=startFlight(c),playing=false,last=0,lastUI=0,keys={up:false,down:false,left:false,right:false},throttle=1,mode="auto",target=24,aggressiveness=1;
  const active=()=>canvas.offsetWidth>0&&!document.hidden;
  const draw=()=>{if(!active())return;renderFlight(canvas,s,PROPS[c.prop].d);if(cockpit&&cockpit.offsetWidth>0)renderFlight(cockpit,s,PROPS[c.prop].d,{cockpit:true});};
- const show=()=>{draw();onUpdate(s,playing);};
+ const show=()=>{draw();onUpdate(s,playing,c);};
+ const command=()=>mode==="auto"?autopilot(c,s,target,aggressiveness):{...keys,throttle,approach:s.gate===GATES.length};
+ function preview(){const p=point(c,command().throttle,s.speed,s.thermal.soc);return {current:p.current,motorCurrent:p.motorCurrent,rates:thermalRates(c,s.thermal,p,s.speed)};}
+ function adjust(fn){const before=preview();fn();const after=preview();return {before,after};}
  function reset(){playing=false;c={...getConfig()};s=startFlight(c);keys={up:false,down:false,left:false,right:false};show();}
  function toggle(){if(s.done)reset();playing=!playing;last=0;show();if(playing)canvas.focus();}
  function frame(now){
@@ -88,8 +93,8 @@ export function mountFlight(canvas,{getConfig,onUpdate,onFinish,cockpit=null}){
    let remain=dt*1.5;
    while(remain>1e-6&&!s.done){const h=Math.min(.025,remain);stepFlight(c,s,mode==="auto"?autopilot(c,s,target,aggressiveness):{...keys,throttle,approach:s.gate===GATES.length},h);remain-=h;}
    draw();
-   if(now-lastUI>140||s.done){lastUI=now;onUpdate(s,playing);}
-   if(s.done){playing=false;onUpdate(s,false);onFinish(s,c);}
+   if(now-lastUI>140||s.done){lastUI=now;onUpdate(s,playing,c);}
+   if(s.done){playing=false;onUpdate(s,false,c);onFinish(s,c);}
   }
   requestAnimationFrame(frame);
  }
@@ -104,5 +109,5 @@ export function mountFlight(canvas,{getConfig,onUpdate,onFinish,cockpit=null}){
  });
  new ResizeObserver(()=>{if(active()&&!playing)show();}).observe(canvas);
  requestAnimationFrame(frame);
- return {reset,toggle,show,pause(){playing=false;for(const k in keys)keys[k]=false;show();},setThrottle(n){throttle=clamp(n,0,1);},setMode(n){mode=n;for(const k in keys)keys[k]=false;},setTarget(n){target=n;},setClimb(n){aggressiveness=n;},setCooling(n){c.cooling=n;},getState:()=>s};
+ return {reset,toggle,show,pause(){playing=false;for(const k in keys)keys[k]=false;show();},setThrottle(n){return adjust(()=>{throttle=clamp(n,0,1);});},setMode(n){mode=n;for(const k in keys)keys[k]=false;},setTarget(n){return adjust(()=>{target=n;});},setClimb(n){return adjust(()=>{aggressiveness=n;});},setCooling(n){return adjust(()=>{c.cooling=n;});},getState:()=>s};
 }
