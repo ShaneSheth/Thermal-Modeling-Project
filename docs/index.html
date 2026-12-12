@@ -244,7 +244,7 @@
    <div id="build-tuning" hidden>
     <label class="control-label" for="build-ambient"><span>Outside temperature</span><output id="ambient-display"></output></label><input id="build-ambient" type="range" min="10" max="45" value="25" step="1">
     <label class="control-label" for="build-cooling"><span>Motor &amp; ESC cooling airflow</span><output id="cooling-display"></output></label><input id="build-cooling" type="range" min="50" max="150" value="100" step="10">
-    <label class="control-label" for="build-cruise"><span>Cruise throttle</span><output id="cruise-display"></output></label><input id="build-cruise" type="range" min="40" max="100" value="72" step="2">
+    <label class="control-label" for="build-cruise"><span>Cruise throttle</span><output id="cruise-display"></output></label><input id="build-cruise" type="range" min="40" max="100" value="50" step="2">
     <details class="technical"><summary>Try an older battery</summary><label class="control-label" for="build-health"><span>Usable capacity retained</span><output id="health-display"></output></label><input id="build-health" type="range" min="70" max="100" step="5" value="100"><p>Reduced capacity represents aging as a scenario, not a prediction of degradation over time.</p></details>
    </div>
    <div class="build-feedback" id="build-feedback" aria-live="polite"></div>
@@ -285,7 +285,7 @@
    <p class="eyebrow">YOUR MISSION</p><h2>Make it back safely.</h2>
    <p id="flight-hardware" class="small-note"></p>
    <p id="flight-hint" class="insight" aria-live="polite">Press Start. Increase throttle to take off, then use climb and turn controls to reach the rings.</p>
-   <label class="control-label" for="flight-throttle"><span>Throttle</span><output id="flight-throttle-value">100%</output></label><input id="flight-throttle" type="range" min="0" max="100" step="5" value="100">
+   <label class="control-label" for="flight-throttle"><span>Throttle</span><output id="flight-throttle-value">60%</output></label><input id="flight-throttle" type="range" min="0" max="100" step="5" value="60">
    <div class="flight-pad"><button data-flight-key="up">↑ Climb</button><div><button data-flight-key="left">← Left</button><button data-flight-key="right">Right →</button></div><button data-flight-key="down">↓ Descend</button></div>
    <p class="small-note">Hold arrow keys or the buttons to steer. W/S also climb/descend; A/D turn. Release to level out. Use the throttle slider to manage energy.</p>
    <div class="build-actions"><button id="flight-start" class="primary">Start flight</button><button id="flight-reset" class="small-toggle">Reset</button></div>
