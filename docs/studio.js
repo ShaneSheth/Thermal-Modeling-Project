@@ -1,7 +1,7 @@
 import {staticPoint,batteryHeat} from "./physics.mjs";
 const $=id=>document.getElementById(id);
 const all=(selector)=>[...document.querySelectorAll(selector)];
-const routes=["home","thrust","inspect","heat"];
+const routes=["home","thrust","inspect","heat","build","fly"];
 const motion=window.matchMedia("(prefers-reduced-motion: reduce)");
 function route(){
   const raw=location.hash.slice(1);
@@ -11,10 +11,11 @@ function route(){
     if(a.dataset.route===current)a.setAttribute("aria-current","page");
     else a.removeAttribute("aria-current");
   });
-  document.title=({home:"Propulsion Lab — How aircraft move",thrust:"Thrust — Propulsion Lab",inspect:"Inside the aircraft — Propulsion Lab",heat:"Heat — Propulsion Lab"})[current];
+  document.title=({home:"Propulsion Lab — How aircraft move",thrust:"Thrust — Propulsion Lab",inspect:"Inside the aircraft — Propulsion Lab",heat:"Heat — Propulsion Lab",build:"Design workshop — Propulsion Lab",fly:"Flight test — Propulsion Lab"})[current];
   if(current==="thrust")renderThrust();
   if(current==="heat")renderHeat();
   window.scrollTo({top:0,behavior:"auto"});
+  document.dispatchEvent(new CustomEvent("lab:route",{detail:current}));
 }
 window.addEventListener("hashchange",route);
 document.querySelector(".skip").addEventListener("click",event=>{event.preventDefault();$("main").focus();$("main").scrollIntoView();});
@@ -67,7 +68,7 @@ const parts={
 const order=Object.keys(parts);
 const visited=new Set();
 let selected="battery";
-function selectPart(name){
+export function selectPart(name){
   if(!parts[name])return;
   selected=name;visited.add(name);
   const p=parts[name];
@@ -80,6 +81,7 @@ function selectPart(name){
   $("inspection-count").textContent=visited.size+" of "+order.length+" parts inspected";
   $("inspection-meter").style.width=100*visited.size/order.length+"%";
   $("next-part").textContent=visited.size===order.length?"Inspect again →":"Inspect the next part →";
+  document.dispatchEvent(new CustomEvent("lab:part",{detail:name}));
 }
 all("[data-select-part]").forEach(b=>b.addEventListener("click",()=>selectPart(b.dataset.selectPart)));
 all("[data-part]").forEach(g=>{
@@ -98,6 +100,7 @@ $("shell-toggle").addEventListener("click",()=>{
   $("shell-toggle").setAttribute("aria-pressed",String(!transparent));
   $("shell-toggle").textContent=transparent?"Shell: more opaque":"Shell: transparent";
   $("shell").setAttribute("fill-opacity",transparent?".90":".24");
+  document.dispatchEvent(new Event("lab:shell"));
 });
 
 const refHeat=batteryHeat(25),maxHeat=batteryHeat(60);
