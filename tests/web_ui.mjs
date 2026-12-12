@@ -87,7 +87,7 @@ try{
  await page.locator("#fly").waitFor({state:"visible"});
  assert.match(await page.locator("#flight-hardware").innerText(),/8S · 5 Ah/);
  assert.equal(await page.locator("#mode-auto").getAttribute("aria-pressed"),"true");
- await page.locator("#target-speed").fill("26");
+ await page.locator("#power-speed").click();await page.locator("#target-speed").fill("26");
  assert.equal(await page.locator("#target-speed-value").innerText(),"26 m/s");
  await page.locator("#mode-manual").click();await page.locator("#manual-controls").waitFor({state:"visible"});await page.locator("#mode-auto").click();
  assert.match(await page.locator("#flight-telemetry").innerText(),/Motor RPM/i);
@@ -110,11 +110,14 @@ try{
  await page.locator("#flight-reset").click();
  assert.equal(await page.locator("#flight-soc").innerText(),"100%");
  await page.locator('[data-route="build"]').click();await page.locator("#fly-starter").click();await page.locator("#fly").waitFor({state:"visible"});
- await page.locator("#flight-start").click();await page.waitForFunction(()=>document.querySelector("#fly [data-alert]")!==null,{},{timeout:30000});
- await page.locator("#flight-cooling").fill("300");await page.locator("#target-speed").fill("18");assert.match(await page.locator("#control-experiment").textContent(),/Estimated immediate change/);
+ await page.locator("#flight-start").click();await page.waitForFunction(()=>document.querySelector("#power-authority").textContent.includes("YOU HAVE POWER CONTROL"),{},{timeout:45000});
+ await page.locator("#cruise-power").fill("70");await page.waitForFunction(()=>document.querySelector("#motor-current-row")?.dataset.alert==="critical",{},{timeout:10000});
+ assert.equal(await page.locator("#cruise-power").locator("..").getAttribute("data-alert"),"critical");
+ await page.locator("#cruise-power").fill("30");await page.waitForFunction(()=>!document.querySelector("#motor-current-row")?.dataset.alert,{},{timeout:10000});
+ await page.locator("#flight-cooling").fill("300");assert.match(await page.locator("#control-experiment").textContent(),/Estimated immediate change/);
  await page.locator("#flight-reset").click();
  assert.match(await page.locator("#flight-checkpoints").innerText(),/Stage 1/);
- assert.equal(await page.locator("#course-map svg").count(),1);
+ assert.equal(await page.locator("#course-map svg").count(),1);await page.locator(".course-inset").waitFor({state:"visible"});assert(await page.locator(".course-inset").evaluate(el=>{const a=el.getBoundingClientRect(),b=document.querySelector("#flight-canvas").getBoundingClientRect();return a.left>=b.left&&a.right<=b.right&&a.top>=b.top&&a.bottom<=b.bottom;}));
  assert.match(await page.locator("#live-coach").innerText(),/Live readings in range/);
  await page.setViewportSize({width:390,height:844});
  for(const route of ["home","thrust","inspect","heat","build","fly"]){

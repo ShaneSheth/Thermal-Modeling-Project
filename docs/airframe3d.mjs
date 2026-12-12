@@ -145,6 +145,6 @@ export function renderFlight(canvas,s,diameter=.4318,{cockpit=false}={}){
  }
  // Route pointer is available even if the ring is outside the camera view.
  const g=GATES[s.gate]||{x:(runway.start+runway.end)/2,y:0,z:0},dx=g.x-s.x,dy=g.y-s.y,rel=Math.atan2(dy,dx)-heading;
- const a=Math.atan2(Math.sin(rel),Math.cos(rel));const bx=w/2+Math.max(-w*.38,Math.min(w*.38,a*w*.27));
+ const a=Math.atan2(Math.sin(rel),Math.cos(rel));const bx=cockpit?w/2+Math.max(-w*.38,Math.min(w*.38,a*w*.27)):Math.min(w*.56,Math.max(96,w*.43+a*w*.18));
  ctx.fillStyle="#fffdf0";ctx.strokeStyle="#71826b";ctx.lineWidth=1;ctx.beginPath();ctx.roundRect(bx-92,12,184,38,5);ctx.fill();ctx.stroke();ctx.fillStyle="#3f513d";ctx.font="bold 11px system-ui";ctx.textAlign="center";ctx.fillText((s.gate<GATES.length?courseProgress(s).toUpperCase():"RUNWAY")+" · "+Math.round(Math.hypot(dx,dy))+" m",bx,28);ctx.font="11px system-ui";ctx.fillText(Math.abs(a)<.12?"straight ahead":a<0?"← steer left":"steer right →",bx,42);ctx.textAlign="left";
 }

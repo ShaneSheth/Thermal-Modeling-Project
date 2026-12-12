@@ -6,7 +6,7 @@ export function startFlight(c){return {x:0,y:0,alt:0,speed:0,heading:0,pitch:0,b
 export function stepFlight(c,s,input,dt){
  if(s.done)return s;
  const p=point(c,input.throttle,s.speed,s.thermal.soc);
- s.lastPoint=p;s.throttle=input.throttle;
+ s.lastPoint=p;s.throttle=input.throttle;s.direct=!!input.direct;
  const turn=input.turn??((input.right?1:0)-(input.left?1:0)),climb=input.climb??((input.up?1:0)-(input.down?1:0));
  const targetPitch=climb*.15;
  s.pitch+=(targetPitch-s.pitch)*Math.min(1,dt*3);
@@ -18,6 +18,7 @@ export function stepFlight(c,s,input,dt){
  s.speed=clamp(s.speed+dt*(p.thrust-drag-10.5*9.81*Math.sin(s.pitch))/10.5,0,38);
  if(!s.airborne&&s.speed>=13&&climb>0)s.airborne=true;
  if(s.airborne){
+  if(s.alt>=18)s.cruiseReady=true;
   const sink=s.speed<12?(12-s.speed)*.4:0;
   s.alt+=dt*(s.speed*Math.sin(s.pitch)-sink);
   if(s.alt>90)s.alt=90;
@@ -44,7 +45,7 @@ export function stepFlight(c,s,input,dt){
 }
 
 // Route following and closed-loop speed control. The same plant is used in manual mode.
-export function autopilot(c,s,target=24,aggressiveness=1){
+export function autopilot(c,s,target=24,aggressiveness=1,power=null){
  let speedTarget=s.airborne?target:17,climb=0,turn=0,approach=s.airborne&&s.gate===GATES.length;
  if(!s.airborne){climb=s.speed>=13?.72:0;speedTarget=17;}
  else{
@@ -63,7 +64,8 @@ export function autopilot(c,s,target=24,aggressiveness=1){
  const wanted=Math.max(0,drag+10.5*9.81*Math.sin(climb*.15)+10.5*clamp((speedTarget-s.speed)*.65,-2,2.8));
  let lo=0,hi=.88;
  for(let i=0;i<13;i++){const mid=(lo+hi)/2;if(point(c,mid,s.speed,s.thermal.soc).thrust<wanted)lo=mid;else hi=mid;}
- return {throttle:(lo+hi)/2,turn,climb,target:speedTarget,approach};
+ const direct=power!==null&&s.airborne&&s.cruiseReady&&!approach;
+ return {throttle:direct?clamp(power,.25,.70):(lo+hi)/2,turn,climb,target:direct?null:speedTarget,approach,direct};
 }
 
 export function flightHint(s){
@@ -77,11 +79,11 @@ export function flightHint(s){
  return "All maneuvers complete. Align with the departure runway; reduce throttle and descend below 16 m/s. Land between its ends.";
 }
 export function mountFlight(canvas,{getConfig,onUpdate,onFinish,cockpit=null}){
- let c=getConfig(),s=startFlight(c),playing=false,last=0,lastUI=0,keys={up:false,down:false,left:false,right:false},throttle=1,mode="auto",target=24,aggressiveness=1;
+ let c=getConfig(),s=startFlight(c),playing=false,last=0,lastUI=0,keys={up:false,down:false,left:false,right:false},throttle=1,mode="auto",target=24,aggressiveness=1,powerMode="direct",cruisePower=.5;
  const active=()=>canvas.offsetWidth>0&&!document.hidden;
  const draw=()=>{if(!active())return;renderFlight(canvas,s,PROPS[c.prop].d);if(cockpit&&cockpit.offsetWidth>0)renderFlight(cockpit,s,PROPS[c.prop].d,{cockpit:true});};
  const show=()=>{draw();onUpdate(s,playing,c);};
- const command=()=>mode==="auto"?autopilot(c,s,target,aggressiveness):{...keys,throttle,approach:s.gate===GATES.length};
+ const command=()=>mode==="auto"?autopilot(c,s,target,aggressiveness,powerMode==="direct"?cruisePower:null):{...keys,throttle,approach:s.gate===GATES.length};
  function preview(){const p=point(c,command().throttle,s.speed,s.thermal.soc);return {current:p.current,motorCurrent:p.motorCurrent,rates:thermalRates(c,s.thermal,p,s.speed)};}
  function adjust(fn){const before=preview();fn();const after=preview();return {before,after};}
  function reset(){playing=false;c={...getConfig()};s=startFlight(c);keys={up:false,down:false,left:false,right:false};show();}
@@ -91,7 +93,7 @@ export function mountFlight(canvas,{getConfig,onUpdate,onFinish,cockpit=null}){
   if(playing&&active()){
    // Modest 1.5x simulation speed, small substeps.
    let remain=dt*1.5;
-   while(remain>1e-6&&!s.done){const h=Math.min(.025,remain);stepFlight(c,s,mode==="auto"?autopilot(c,s,target,aggressiveness):{...keys,throttle,approach:s.gate===GATES.length},h);remain-=h;}
+   while(remain>1e-6&&!s.done){const h=Math.min(.025,remain);stepFlight(c,s,command(),h);remain-=h;}
    draw();
    if(now-lastUI>140||s.done){lastUI=now;onUpdate(s,playing,c);}
    if(s.done){playing=false;onUpdate(s,false,c);onFinish(s,c);}
@@ -109,5 +111,5 @@ export function mountFlight(canvas,{getConfig,onUpdate,onFinish,cockpit=null}){
  });
  new ResizeObserver(()=>{if(active()&&!playing)show();}).observe(canvas);
  requestAnimationFrame(frame);
- return {reset,toggle,show,pause(){playing=false;for(const k in keys)keys[k]=false;show();},setThrottle(n){return adjust(()=>{throttle=clamp(n,0,1);});},setMode(n){mode=n;for(const k in keys)keys[k]=false;},setTarget(n){return adjust(()=>{target=n;});},setClimb(n){return adjust(()=>{aggressiveness=n;});},setCooling(n){return adjust(()=>{c.cooling=n;});},getState:()=>s};
+ return {reset,toggle,show,pause(){playing=false;for(const k in keys)keys[k]=false;show();},setThrottle(n){return adjust(()=>{throttle=clamp(n,0,1);});},setMode(n){mode=n;for(const k in keys)keys[k]=false;},setPowerMode(n){return adjust(()=>{powerMode=n;});},setCruisePower(n){return adjust(()=>{cruisePower=clamp(n,.25,.70);});},setTarget(n){return adjust(()=>{target=n;});},setClimb(n){return adjust(()=>{aggressiveness=n;});},setCooling(n){return adjust(()=>{c.cooling=n;});},getState:()=>s};
 }

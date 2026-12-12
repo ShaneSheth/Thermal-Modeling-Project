@@ -305,3 +305,15 @@ main:has(#fly:not([hidden])){max-width:1680px;padding-inline:clamp(12px,2.4vw,38
 #fly .flight-experiment[data-impact=better]{background:#e0ebd7;border-color:#63845a}
 #fly .flight-experiment[data-impact=worse]{background:#f1ddd0;border-color:#b65c3c}
 #fly .flight-control[data-alert]::after{content:"ADJUST TO HELP";display:block;font:600 9px ui-monospace,monospace;color:#945536;margin:3px 0}
+
+/* Permanent unfinished-aircraft illustration and direct flight power controls. */
+#hero-aircraft .assembly-art{display:inline}
+.power-mode{display:flex;gap:4px;margin:6px 0 8px}
+.power-mode button{flex:1;cursor:pointer;padding:6px 5px;font:600 11px system-ui;background:#f7f5eb;border:1px solid #bfcab6;border-radius:3px;color:#50634a}
+.power-mode button[aria-pressed=true]{background:#53684e;color:#fffdf7;border-color:#53684e}
+.power-authority{font:600 10px/1.4 ui-monospace,monospace;color:#526c4a;margin:4px 0 8px}
+.chase-scene{position:relative}
+.course-inset{position:absolute;top:7px;right:7px;width:clamp(100px,26%,180px);border:1px solid #a7b59a;border-radius:4px;background:#edf0e2ed;box-shadow:0 2px 5px #344b3830;padding:4px;pointer-events:none}
+.course-inset>span{display:block;font:600 8px ui-monospace,monospace;color:#53684e;letter-spacing:.02em;margin:0 0 2px}
+.course-inset svg{width:100%;height:auto;display:block}
+@media(max-width:700px){.course-inset{width:29%;max-width:130px}}

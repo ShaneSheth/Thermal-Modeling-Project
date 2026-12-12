@@ -139,5 +139,4 @@ function setAircraftView(top){
 $("oblique-view").addEventListener("click",()=>setAircraftView(false));
 $("top-view").addEventListener("click",()=>setAircraftView(true));
 setAircraftView(false);
-const cadToggle=document.getElementById("cad-toggle");cadToggle.addEventListener("click",()=>{const enabled=cadToggle.getAttribute("aria-pressed")!=="true";cadToggle.setAttribute("aria-pressed",String(enabled));document.getElementById("hero-aircraft").classList.toggle("plain-aircraft",!enabled);document.getElementById("hero-stage-label").textContent=enabled?"ASSEMBLY IN PROGRESS":"COMPLETED AIRFRAME";});
 selectPart("battery");renderThrust();renderHeat();route();
