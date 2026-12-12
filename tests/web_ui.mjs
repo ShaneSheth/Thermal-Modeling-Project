@@ -102,7 +102,7 @@ try{
  await page.locator("#flight-start").click();
  await page.waitForFunction(()=>parseFloat(document.querySelector("#flight-speed").textContent)>0.5);
  await page.waitForFunction(()=>parseFloat(document.querySelector('[data-reading="airspeed"]').textContent)>0.5);
- assert.equal(await page.locator('[data-reading="airspeed"]').innerText(),(await page.locator("#flight-speed").innerText()).split(" ")[0]);
+ const readings=await page.evaluate(()=>[document.querySelector('[data-reading="airspeed"]').textContent,document.querySelector("#flight-speed").textContent.split(" ")[0]]);assert.equal(readings[0],readings[1]);
  const canvasContent=await page.locator("#cockpit-canvas").evaluate(c=>{const a=c.getContext("2d").getImageData(0,0,c.width,c.height).data;const colors=new Set();for(let i=0;i<a.length;i+=128)colors.add(a.slice(i,i+3).join(","));return colors.size;});assert(canvasContent>8,"Cockpit view must render actual scene colors");
  await page.locator("#flight-start").click();
  assert.match(await page.locator("#flight-start").innerText(),/Resume flight/);
