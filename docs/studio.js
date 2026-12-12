@@ -14,9 +14,10 @@ function route(){
   document.title=({home:"Propulsion Lab — How aircraft move",thrust:"Thrust — Propulsion Lab",inspect:"Inside the aircraft — Propulsion Lab",heat:"Heat — Propulsion Lab"})[current];
   if(current==="thrust")renderThrust();
   if(current==="heat")renderHeat();
-  window.scrollTo({top:0,behavior:"instant"});
+  window.scrollTo({top:0,behavior:"auto"});
 }
 window.addEventListener("hashchange",route);
+document.querySelector(".skip").addEventListener("click",event=>{event.preventDefault();$("main").focus();$("main").scrollIntoView();});
 let rotorSpeed=0,rotorAngle=0,lastFrame=null;
 const maxThrust=staticPoint(1).thrust;
 function renderThrust(){
