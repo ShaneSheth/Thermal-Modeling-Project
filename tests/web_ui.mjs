@@ -23,7 +23,7 @@ try{
  await page.screenshot({path:"web-preview/02-thrust.png",fullPage:true});
  await page.getByRole("link",{name:"Find where that energy comes from"}).click();
  await page.locator("#inspect").waitFor({state:"visible"});
- await page.locator('[data-part="motor"]').click();
+ await page.locator('[data-part="motor"] .hit').click();
  assert.equal(await page.locator("#part-title").innerText(),"The motor");
  await page.locator('[data-select-part="wires"]').click();
  assert.equal(await page.locator("#part-title").innerText(),"The wires");
