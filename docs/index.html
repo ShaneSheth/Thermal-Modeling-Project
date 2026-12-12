@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f7f4eb">
+<meta name="description" content="An interactive aircraft propulsion learning experience from USC AeroDesign. Explore thrust, inspect an electric aircraft, and discover why its components get hot.">
+<title>Propulsion Lab — How aircraft move</title>
+<link rel="stylesheet" href="./studio.css">
+<script type="module" src="./studio.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to lesson</a>
+<svg xmlns="http://www.w3.org/2000/svg" class="svg-library" aria-hidden="true">
+<defs>
+  <linearGradient id="bodypaint" x1="0" y1="0" x2=".32" y2="1"><stop stop-color="#fffdf5"/><stop offset=".55" stop-color="#e6e1ce"/><stop offset="1" stop-color="#a9a99a"/></linearGradient>
+  <linearGradient id="wingpaint" x1="0" y1="0" x2=".6" y2="1"><stop stop-color="#fffdf3"/><stop offset=".7" stop-color="#d5d3bd"/><stop offset="1" stop-color="#a9b29a"/></linearGradient>
+  <linearGradient id="glasspaint" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#82908a"/><stop offset="1" stop-color="#354a44"/></linearGradient>
+  <linearGradient id="nosepaint"><stop stop-color="#9c3d28"/><stop offset=".55" stop-color="#ce603c"/><stop offset="1" stop-color="#e18b59"/></linearGradient>
+  <symbol id="airplane" viewBox="0 0 740 490">
+    <ellipse cx="394" cy="389" rx="232" ry="28" fill="#263b2d" opacity=".09" transform="rotate(-8 394 389)"/>
+    <!-- A stylized oblique view of a conventional single-propeller aircraft. -->
+    <path d="M548 195L620 104L635 97L633 159L599 200Z" fill="#c1c9b1" stroke="#858f7c" stroke-width="1.6"/>
+    <path d="M570 196L670 205Q684 210 672 215L594 230L548 211Z" fill="url(#wingpaint)" stroke="#929886" stroke-width="1.6"/>
+    <path d="M567 197L514 155L541 144L622 181Z" fill="#c4c6ad" stroke="#929886" stroke-width="1.6"/>
+    <path d="M319 242L210 92Q204 78 224 72L265 71L421 206L402 247Z" fill="url(#wingpaint)" stroke="#929886" stroke-width="1.8"/>
+    <path d="M210 92L246 111L274 94L246 71L224 72Q204 78 210 92Z" fill="#ba5536"/>
+    <path d="M256 108L365 226" stroke="#98a18e" stroke-width="1.1" fill="none"/>
+    <path d="M186 254C210 217 249 207 302 202L489 188C544 183 597 183 628 185Q644 190 626 198L488 236L288 282C240 289 204 282 186 267Z" fill="url(#bodypaint)" stroke="#8e9987" stroke-width="1.8"/>
+    <path d="M201 272C255 282 348 254 488 226L627 192" stroke="#9b4a31" stroke-width="5.8" fill="none" opacity=".92"/>
+    <path d="M219 230C239 216 260 208 285 205L313 202L326 221L285 234L229 243Z" fill="url(#glasspaint)" stroke="#71817a" stroke-width="1.6"/>
+    <path d="M243 218L252 235M282 208L290 229" fill="none" stroke="#c7cfc5" stroke-width="2"/>
+    <path d="M346 235L420 225L563 377Q569 388 553 395L517 401L316 278Q302 263 318 250Z" fill="url(#wingpaint)" stroke="#929886" stroke-width="1.8"/>
+    <path d="M517 401L553 395Q569 388 563 377L540 350L505 370Z" fill="#ba5536"/>
+    <path d="M350 262L520 374M409 242L542 370" stroke="#9aa48c" stroke-width="1.25" fill="none"/>
+    <path d="M342 253L416 239L424 247L352 266Z" fill="#c1c6ad"/>
+    <path d="M272 280L280 311L264 333" fill="none" stroke="#777e71" stroke-width="4" stroke-linecap="round"/>
+    <ellipse cx="264" cy="334" rx="12" ry="17" fill="#424b40" transform="rotate(10 264 334)"/>
+    <ellipse cx="265" cy="334" rx="5" ry="8" fill="#b7b8a2" transform="rotate(10 265 334)"/>
+    <path d="M609 204L618 220" stroke="#737e70" stroke-width="3"/><ellipse cx="620" cy="222" rx="5" ry="7" fill="#434e40"/>
+    <path d="M186 254Q197 236 216 228L232 269Q210 278 186 267Z" fill="url(#nosepaint)" stroke="#9b4830" stroke-width="1.6"/>
+    <path d="M183 251Q167 252 159 262Q171 270 185 267L193 261Z" fill="#c4c1a9" stroke="#878c7b" stroke-width="1.6"/>
+    <path d="M260 255L279 250M259 259L278 254M258 263L277 258" stroke="#7c8478" stroke-width="1.5" stroke-linecap="round"/>
+    <text x="465" y="317" fill="#697762" font-size="13" font-weight="700" letter-spacing="2" transform="rotate(43 465 317)">ADT</text>
+  </symbol>
+  <symbol id="propeller" viewBox="-80 -80 160 160">
+    <path d="M-5 -4C-18 -24 -23 -53 -12 -75Q-7 -80 2 -74C9 -51 9 -23 5 -4Z" fill="#454f43" stroke="#26382d" stroke-width="1"/>
+    <path d="M5 4C18 24 23 53 12 75Q7 80 -2 74C-9 51 -9 23 -5 4Z" fill="#454f43" stroke="#26382d" stroke-width="1"/>
+    <path d="M-14 -65L1 -67M14 65L-1 67" stroke="#db8253" stroke-width="5"/>
+    <circle r="8" fill="#c8c5b2" stroke="#727b6d" stroke-width="2"/>
+  </symbol>
+  <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#b34c31"/></marker>
+  <marker id="flowarrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#6a8267"/></marker>
+</defs>
+</svg>
+
+<header class="masthead">
+ <a class="brand" href="#home" aria-label="Propulsion Lab home"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="18" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M20 7L23 17L34 20L23 23L20 33L17 23L6 20L17 17Z" fill="currentColor"/><circle cx="20" cy="20" r="3" fill="#f7f4eb"/></svg></span><span>Propulsion<span class="brand-accent">Lab</span><small>USC AERODESIGN · LEARNING STUDIO</small></span></a>
+ <nav class="chapter-nav" aria-label="Lessons">
+  <a href="#home" data-route="home" aria-current="page">Welcome</a>
+  <a href="#thrust" data-route="thrust"><span>01</span> Thrust</a>
+  <a href="#inspect" data-route="inspect"><span>02</span> Inside</a>
+  <a href="#heat" data-route="heat"><span>03</span> Heat</a>
+ </nav>
+ <div class="edition">EXPERIENCE / 01</div>
+</header>
+<main id="main" tabindex="-1">
+<section id="home" class="screen home-screen" data-screen="home">
+ <div class="home-hero">
+  <div class="hero-copy">
+   <p class="eyebrow"><span class="dot"></span> A HANDS-ON AIRCRAFT WORKSHOP</p>
+   <h1>What makes<br>an airplane<br><em>move?</em></h1>
+   <p class="intro">An electric airplane turns energy into motion. Explore the parts inside, discover how thrust works, and find out why flying makes things hot.</p>
+   <a class="primary" href="#thrust">Start exploring <span aria-hidden="true">↗</span></a>
+   <p class="small-note">No engineering experience needed. Go at your own pace.</p>
+  </div>
+  <figure class="hero-visual">
+   <div class="hero-visual-label"><span>FIELD GUIDE</span><span>01 / ELECTRIC AIRCRAFT</span></div>
+   <svg viewBox="0 0 740 490" role="img" aria-label="Stylized cream and orange electric propeller aircraft viewed from above and to the side">
+    <circle cx="380" cy="240" r="198" fill="#d9dec9" opacity=".85"/>
+    <circle cx="380" cy="240" r="165" fill="none" stroke="#bbc6ae" stroke-dasharray="2 8"/>
+    <path d="M54 382L692 137M79 403L718 158" stroke="#bdc7b1" stroke-width="1" opacity=".6"/>
+    <path d="M77 410L191 366M231 350L343 307M381 293L493 250M531 235L645 191" stroke="#f8f5e9" stroke-width="3" stroke-dasharray="8 9" opacity=".8"/>
+    <use href="#airplane"/>
+    <g transform="translate(177 260) rotate(-10) scale(.33 .9)"><use href="#propeller" x="-80" y="-80" width="160" height="160"/></g>
+    <g fill="#52664e" font-family="monospace" font-size="12"><text x="60" y="62">FIG. 01</text><text x="60" y="78">PROPULSION SYSTEM</text><text x="620" y="433">NOT TO SCALE</text></g>
+    <path d="M91 102H155L191 179M659 394H616L560 362" stroke="#8d9c83" fill="none" stroke-dasharray="3 4"/>
+   </svg>
+   <figcaption><span class="caption-key">P01</span> A small, electrically powered aircraft. Illustration, not CAD geometry.</figcaption>
+  </figure>
+ </div>
+ <div class="home-bottom">
+  <div class="home-index"><span class="eyebrow">YOUR FIRST THREE DISCOVERIES</span><p>Start with one question. Try something. See why it changes.</p></div>
+  <a href="#thrust" class="chapter-link"><span class="chapter-number">01</span><span><strong>Make it move</strong><small>Throttle &amp; thrust</small></span><span aria-hidden="true">→</span></a>
+  <a href="#inspect" class="chapter-link"><span class="chapter-number">02</span><span><strong>Look inside</strong><small>Follow the electricity</small></span><span aria-hidden="true">→</span></a>
+  <a href="#heat" class="chapter-link"><span class="chapter-number">03</span><span><strong>Feel the heat</strong><small>Current &amp; cooling</small></span><span aria-hidden="true">→</span></a>
+ </div>
+</section>
+
+<section id="thrust" class="screen lesson" data-screen="thrust" hidden>
+ <div class="lesson-top"><p class="eyebrow"><span class="dot"></span> 01 / MAKE IT MOVE</p><span class="progress-note">LESSON 1 OF 3</span></div>
+ <h1>How does a propeller push an airplane?</h1>
+ <p class="lesson-deck">It pushes air backward. The air pushes the airplane forward. That forward force is called <strong>thrust</strong>.</p>
+ <div class="lesson-layout">
+  <figure class="lab-figure thrust-figure">
+   <div class="figure-top"><span>THRUST DEMONSTRATION</span><span class="live"><i></i> LIVE MODEL</span></div>
+   <svg id="thrust-scene" viewBox="0 0 740 460" role="img" aria-label="Aircraft and arrows showing forward thrust and backward airflow">
+    <circle cx="386" cy="226" r="182" fill="#e1e5d4"/>
+    <path d="M32 350H708M32 367H708" stroke="#c6cbb7" stroke-width="1"/>
+    <g id="flow-lines" fill="none" stroke="#6a8267" stroke-width="2.2" stroke-linecap="round" marker-end="url(#flowarrow)">
+     <path d="M188 177C248 163 302 177 342 162"/><path d="M190 206C262 197 313 199 369 192"/><path d="M188 310C252 328 321 310 379 312"/><path d="M190 339C264 351 312 338 358 350"/>
+    </g>
+    <g transform="translate(6 -15)"><use href="#airplane"/></g>
+    <g transform="translate(183 245) rotate(-10) scale(.33 .9)"><g id="spinning-prop"><use href="#propeller" x="-80" y="-80" width="160" height="160"/></g></g>
+    <g id="force-arrow" stroke="#b34c31" stroke-width="4" fill="none" stroke-linecap="round"><path id="force-line" d="M161 105H80" marker-end="url(#arrow)"/><text x="58" y="87" stroke="none" fill="#9a3d28" font-size="16" font-weight="700">THRUST</text></g>
+    <text x="425" y="110" fill="#586d53" font-size="15" font-weight="650">AIR MOVES BACKWARD →</text>
+    <text x="40" y="421" fill="#76816c" font-size="12" font-family="monospace">AIRCRAFT HELD STILL · STATIC THRUST TEST</text>
+   </svg>
+   <figcaption>Arrows illustrate airflow direction and modeled thrust. The aircraft is held still for this experiment; animation speed is illustrative.</figcaption>
+  </figure>
+  <div class="activity">
+   <div class="activity-kicker"><span>YOUR EXPERIMENT</span><span class="round-index">1</span></div>
+   <h2>Give it some power.</h2>
+   <p>Drag the throttle. Watch the propeller and the forward force change.</p>
+   <label class="control-label" for="throttle"><span>Throttle</span><output id="throttle-value" for="throttle">35%</output></label>
+   <input id="throttle" type="range" min="0" max="100" step="5" value="35">
+   <div class="range-ends"><span>OFF</span><span>FULL POWER</span></div>
+   <div class="key-result"><span>FORWARD FORCE</span><strong><output id="thrust-value">—</output> <small>N</small></strong><div class="meter" aria-hidden="true"><i id="thrust-meter"></i></div></div>
+   <div class="secondary-result"><span>Propeller speed</span><strong><output id="rpm-value">—</output> rpm</strong></div>
+   <div class="insight" id="thrust-insight" aria-live="polite">Try increasing the throttle.</div>
+   <button class="text-button" id="thrust-compare">Compare 35% and 70% throttle <span aria-hidden="true">↗</span></button>
+   <p class="comparison" id="thrust-comparison" hidden></p>
+   <details class="technical"><summary>For curious engineers</summary><p>Thrust is estimated from T = C<sub>T</sub> ρ n²D⁴. The rotational speed n (rev/s) comes from a steady motor–propeller torque balance with voltage sag and ESC losses. The example motor, battery and propeller are generic, not tested hardware. This demonstration uses zero forward speed.</p></details>
+  </div>
+ </div>
+ <div class="lesson-footer"><a href="#home" class="back-link">← Welcome</a><p><strong>Takeaway:</strong> The propeller needs energy to create thrust.</p><a class="primary" href="#inspect">Find where that energy comes from <span>→</span></a></div>
+</section>
+
+<section id="inspect" class="screen lesson" data-screen="inspect" hidden>
+ <div class="lesson-top"><p class="eyebrow"><span class="dot"></span> 02 / LOOK INSIDE</p><span class="progress-note">LESSON 2 OF 3</span></div>
+ <h1>Follow the electricity.</h1>
+ <p class="lesson-deck">The propeller doesn't run by itself. Four connected parts turn stored energy into motion. Select a part to discover its job.</p>
+ <div class="lesson-layout">
+  <figure class="lab-figure inspection-figure">
+   <div class="figure-top"><span>PROPULSION CUTAWAY</span><button id="shell-toggle" class="small-toggle" aria-pressed="true">Shell: transparent</button></div>
+   <svg viewBox="0 0 740 430" role="group" aria-label="Interactive side-view schematic with selectable battery, controller, motor, wires and propeller">
+    <g fill="none" stroke="#cbd1bd" stroke-width="1"><path d="M40 100H700M40 180H700M40 260H700M40 340H700"/><path d="M100 65V375M220 65V375M340 65V375M460 65V375M580 65V375"/></g>
+    <path d="M542 205L611 102Q621 98 625 104L607 205Z" fill="#b8c5aa" stroke="#8c9c82" stroke-width="1.6"/>
+    <path d="M530 222L658 228L663 237L547 246Z" fill="#c8cdb7" stroke="#8c9c82"/>
+    <path id="shell" d="M131 218C168 161 251 154 319 154L478 171C549 186 593 211 640 221Q657 231 640 239L480 257L258 276Q180 279 131 251Z" fill="#b8c5a6" fill-opacity=".24" stroke="#899a80" stroke-width="2"/>
+    <path d="M270 276L448 290L476 280L366 253" fill="#d8d9c7" stroke="#929d89" stroke-width="1.6"/>
+    <path d="M299 157Q329 120 382 137L425 166Z" fill="#b0beb0" stroke="#8c9b8b" opacity=".8"/>
+    <path d="M386 273L408 319L397 332" stroke="#65735e" stroke-width="3" fill="none"/><circle cx="397" cy="332" r="12" fill="#515d4d"/><circle cx="397" cy="332" r="5" fill="#b9beaa"/>
+    <path d="M191 220H238Q252 220 261 235H290M344 235H382" fill="none" stroke="#bf5635" stroke-width="5" stroke-linecap="round"/>
+    <path d="M191 232H239Q251 232 261 247H290M344 247H382" fill="none" stroke="#475a45" stroke-width="4" stroke-linecap="round"/>
+    <g class="part" data-part="propeller" role="button" tabindex="0" aria-label="Inspect propeller">
+     <rect class="hit" x="73" y="145" width="58" height="170" rx="12"/><g transform="translate(104 232) scale(.33 .98)"><use href="#propeller" x="-80" y="-80" width="160" height="160"/></g>
+     <path d="M91 232L109 226L120 232L109 238Z" fill="#a2ab96" stroke="#6a7963"/><path d="M107 149L84 115H48" class="callout"/><text x="45" y="104" class="part-label">PROPELLER</text>
+    </g>
+    <g class="part" data-part="motor" role="button" tabindex="0" aria-label="Inspect motor">
+     <rect class="hit" x="125" y="193" width="76" height="77" rx="12"/>
+     <path d="M126 231H140" stroke="#5b6c59" stroke-width="6"/><rect x="140" y="210" width="48" height="42" rx="8" fill="#d18b5b" stroke="#a75a39" stroke-width="1.6"/>
+     <path d="M151 214V248M161 214V248M171 214V248" stroke="#96583a" stroke-width="2"/><path d="M162 208V160L203 113" class="callout"/><text x="179" y="103" class="part-label">MOTOR</text>
+    </g>
+    <g class="part" data-part="wires" role="button" tabindex="0" aria-label="Inspect power wires">
+     <rect class="hit" x="195" y="203" width="85" height="55" rx="9"/>
+     <path d="M228 218L242 184L265 174" class="callout"/><text x="236" y="165" class="part-label">WIRES</text>
+    </g>
+    <g class="part" data-part="esc" role="button" tabindex="0" aria-label="Inspect electronic speed controller">
+     <rect class="hit" x="283" y="215" width="72" height="60" rx="10"/>
+     <rect x="292" y="222" width="52" height="38" rx="5" fill="#9da68d" stroke="#5b7057" stroke-width="1.6"/><path d="M300 230H336M300 237H336M300 244H336M300 251H336" stroke="#61755d" stroke-width="2"/><path d="M320 261V309L282 348" class="callout"/><text x="205" y="364" class="part-label">CONTROLLER / ESC</text>
+    </g>
+    <g class="part" data-part="battery" role="button" tabindex="0" aria-label="Inspect battery">
+     <rect class="hit" x="373" y="201" width="130" height="66" rx="10"/>
+     <rect x="382" y="210" width="111" height="47" rx="7" fill="#758c6b" stroke="#4e6549" stroke-width="1.6"/>
+     <path d="M401 212V255M419 212V255M437 212V255M455 212V255M473 212V255" stroke="#a6b59a" stroke-width="1.2"/><path d="M435 209V169L472 126H550" class="callout"/><text x="487" y="115" class="part-label">BATTERY</text>
+    </g>
+    <text x="44" y="408" class="schematic-note">SCHEMATIC PACKAGING · COMPONENT LOCATIONS APPROXIMATE</text>
+   </svg>
+   <figcaption>Battery → wires → electronic speed controller → motor → propeller. Schematic layout, not a manufacturing drawing.</figcaption>
+  </figure>
+  <div class="activity">
+   <div class="activity-kicker"><span>YOUR INSPECTION</span><span class="round-index">2</span></div>
+   <div class="part-buttons" aria-label="Choose component">
+    <button data-select-part="battery" aria-pressed="true">Battery</button><button data-select-part="wires" aria-pressed="false">Wires</button><button data-select-part="esc" aria-pressed="false">ESC</button><button data-select-part="motor" aria-pressed="false">Motor</button><button data-select-part="propeller" aria-pressed="false">Propeller</button>
+   </div>
+   <div id="part-detail" aria-live="polite"><p class="eyebrow" id="part-role">STORE ENERGY</p><h2 id="part-title">The battery</h2><p id="part-description">Like a fuel tank for electricity, the battery stores the energy needed to run the aircraft.</p><div class="insight"><strong>Why it matters</strong><p id="part-why">A larger battery can store more energy, but battery capacity is only one of the things engineers need to consider.</p></div></div>
+   <div class="inspection-status"><span id="inspection-count">1 of 5 parts inspected</span><div class="meter"><i id="inspection-meter" style="width:20%"></i></div></div>
+   <button id="next-part" class="text-button">Inspect the next part →</button>
+   <details class="technical"><summary>For curious engineers</summary><p>At the battery terminals, electrical power is P = VI. The ESC regulates power delivered to the motor. Motor shaft power is P = τω. Losses turn part of the input power into heat.</p></details>
+  </div>
+ </div>
+ <div class="lesson-footer"><a href="#thrust" class="back-link">← Thrust</a><p><strong>Takeaway:</strong> Each component has a different job, and each can affect the others.</p><a class="primary" href="#heat">Discover where heat comes from <span>→</span></a></div>
+</section>
+
+<section id="heat" class="screen lesson" data-screen="heat" hidden>
+ <div class="lesson-top"><p class="eyebrow"><span class="dot"></span> 03 / FEEL THE HEAT</p><span class="progress-note">LESSON 3 OF 3</span></div>
+ <h1>More current. Much more heat.</h1>
+ <p class="lesson-deck">Electric current moves energy through the battery. Internal resistance turns some of that energy into heat. Does doubling the current double the heating?</p>
+ <div class="lesson-layout">
+  <figure class="lab-figure heat-figure">
+   <div class="figure-top"><span>BATTERY HEATING EXPERIMENT</span><span class="live"><i></i> LIVE MODEL</span></div>
+   <svg viewBox="0 0 740 430" role="img" aria-label="Illustrative battery with orange heat waves and a side-by-side comparison of heat at 25 amps and the selected current">
+    <defs><radialGradient id="heatglow"><stop stop-color="#e98a43" stop-opacity=".68"/><stop offset="1" stop-color="#e98a43" stop-opacity="0"/></radialGradient><linearGradient id="pack" x2="0" y2="1"><stop stop-color="#8fa385"/><stop offset="1" stop-color="#62795d"/></linearGradient></defs>
+    <ellipse id="heat-halo" cx="370" cy="190" rx="235" ry="175" fill="url(#heatglow)" opacity=".25"/>
+    <g id="heat-waves" stroke="#bc5b36" stroke-width="3" fill="none" stroke-linecap="round">
+     <path d="M252 118q-12 -13 0 -26t0 -26"/><path d="M310 118q-12 -13 0 -26t0 -26"/><path d="M368 118q-12 -13 0 -26t0 -26"/><path d="M426 118q-12 -13 0 -26t0 -26"/><path d="M484 118q-12 -13 0 -26t0 -26"/>
+    </g>
+    <path d="M196 250L230 275H511L551 249V157L196 157Z" fill="#53664c" stroke="#4d6548" stroke-width="1.5"/>
+    <rect x="196" y="131" width="354" height="119" rx="13" fill="url(#pack)" stroke="#50664b" stroke-width="2"/>
+    <rect x="210" y="143" width="326" height="95" rx="7" fill="#b7c3a9"/>
+    <g id="heat-cells" fill="#8c9f7f" stroke="#697d60"><rect x="219" y="151" width="47" height="79" rx="5"/><rect x="271" y="151" width="47" height="79" rx="5"/><rect x="323" y="151" width="47" height="79" rx="5"/><rect x="375" y="151" width="47" height="79" rx="5"/><rect x="427" y="151" width="47" height="79" rx="5"/><rect x="479" y="151" width="47" height="79" rx="5"/></g>
+    <path d="M550 165H570Q610 165 621 118" stroke="#a84e34" stroke-width="9" fill="none" stroke-linecap="round"/><path d="M550 213H584Q631 213 647 159" stroke="#4a5b47" stroke-width="9" fill="none" stroke-linecap="round"/>
+    <text x="370" y="305" text-anchor="middle" font-size="13" font-weight="700" letter-spacing="1.2" fill="#5d6b55">HEAT GENERATION, NOT TEMPERATURE</text>
+    <g font-family="system-ui" font-size="14" fill="#53634d"><text x="43" y="349">25 A reference</text><rect x="180" y="335" width="480" height="18" rx="9" fill="#d9dbcc"/><rect id="reference-bar" x="180" y="335" width="83.3" height="18" rx="9" fill="#8c9e7d"/><text x="43" y="386">Your current</text><rect x="180" y="372" width="480" height="18" rx="9" fill="#d9dbcc"/><rect id="heat-bar" x="180" y="372" width="83.3" height="18" rx="9" fill="#c25b36"/></g>
+   </svg>
+   <figcaption>Color and waves represent the rate of heat generation, not measured temperature or localized hot spots.</figcaption>
+  </figure>
+  <div class="activity">
+   <div class="activity-kicker"><span>YOUR EXPERIMENT</span><span class="round-index">3</span></div>
+   <h2>Test your prediction.</h2>
+   <p>At 25 A, the example battery produces 15 W of heat. What happens if you double the current?</p>
+   <fieldset class="prediction"><legend>Choose a prediction</legend><label><input type="radio" name="guess" value="2"> Twice as much</label><label><input type="radio" name="guess" value="4"> Four times as much</label><label><input type="radio" name="guess" value="1"> No change</label></fieldset>
+   <label class="control-label" for="current"><span>Battery current</span><output id="current-value" for="current">25 A</output></label>
+   <input id="current" type="range" min="0" max="60" step="1" value="25">
+   <div class="range-ends"><span>0 A</span><span>60 A</span></div>
+   <div class="key-result"><span>HEAT GENERATED</span><strong><output id="heat-value">15.0</output> <small>W</small></strong><div class="secondary-result"><span>Relative to 25 A</span><strong id="heat-ratio">1.00×</strong></div></div>
+   <button class="text-button" id="double-current">Try exactly 50 A →</button>
+   <p id="heat-feedback" class="insight" aria-live="polite">Move the slider and compare the two bars.</p>
+   <details class="technical"><summary>For curious engineers</summary><p>Q̇ = I²R, using an assumed constant resistance of 0.024 Ω from the original thermal model. Heat generation is power, in watts. Temperature depends on how much heat is stored and removed by cooling over time.</p></details>
+  </div>
+ </div>
+ <div class="lesson-footer"><a href="#inspect" class="back-link">← Inside</a><p><strong>Takeaway:</strong> Doubling current quadruples resistive heating at constant resistance.</p><a class="primary" href="#home">Back to the beginning <span>↺</span></a></div>
+</section>
+</main>
+<footer class="site-footer"><span>USC AeroDesign · Aircraft Propulsion Lab</span><span>Interactive educational examples · Not validated hardware ratings</span><a href="https://github.com/ShaneSheth/Thermal-Modeling-Project">Project source ↗</a></footer>
+<noscript><p class="noscript">This learning experience requires JavaScript for its interactive demonstrations.</p></noscript>
+</body>
+</html>
