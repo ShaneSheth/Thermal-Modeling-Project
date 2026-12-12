@@ -11,6 +11,20 @@ try{
  await page.goto(url);
  await page.locator("#home").waitFor({state:"visible"});
  await page.screenshot({path:"web-preview/01-welcome.png",fullPage:true});
+ await page.locator("#top-view").click();
+ assert.equal(await page.locator("#top-view").getAttribute("aria-pressed"),"true");
+ await page.locator("#hero-top").waitFor({state:"visible"});
+ await page.locator("#hero-oblique").waitFor({state:"hidden"});
+ // Both mirrored wing halves must be present and equidistant from the centerline.
+ const span=await page.locator("#airplane-top polygon").evaluateAll(polygons=>{
+  const y=polygons.flatMap(p=>[...p.points].map(q=>q.y));
+  return [Math.min(...y),Math.max(...y)];
+ });
+ assert(Math.abs((span[0]+span[1])/2-245)<.02,"Top planform must be symmetric.");
+ assert(Math.abs(span[1]-span[0]-1.82*222)<.02,"Planform must show the prescribed span.");
+ await page.screenshot({path:"web-preview/01b-top-view.png",fullPage:true});
+ await page.locator("#oblique-view").click();
+ await page.locator("#hero-oblique").waitFor({state:"visible"});
  await page.getByRole("link",{name:"Start exploring"}).click();
  await page.locator("#thrust").waitFor({state:"visible"});
  assert.match(await page.locator("#thrust-value").innerText(),/^\d+\.\d$/);
