@@ -99,8 +99,8 @@ export function orbitViewer(canvas,{select=()=>{},getPart=()=>"",isTransparent=(
  canvas.addEventListener("keydown",e=>{if(!["ArrowLeft","ArrowRight","ArrowUp","ArrowDown"].includes(e.key))return;e.preventDefault();yaw+=(e.key==="ArrowLeft"?-.16:e.key==="ArrowRight"?.16:0);pitch=Math.max(-.22,Math.min(1.37,pitch+(e.key==="ArrowUp"?.13:e.key==="ArrowDown"?-.13:0)));render();});
  return {render,focus:moveTo,reset(){moveTo("");}};
 }
-export const GATES=[{x:240,y:0,z:24,r:23},{x:470,y:64,z:34,r:27},{x:700,y:0,z:23,r:27}];
-export const runway={start:820,end:1080,half:31};
+import {GATES,runway,courseProgress} from "./course.mjs";
+export {GATES,runway};
 export function renderFlight(canvas,s,diameter=.4318,{cockpit=false}={}){
  const {ctx,w,h}=fit(canvas),heading=s.heading||0,forward=[Math.cos(heading),Math.sin(heading),0],right=[-Math.sin(heading),Math.cos(heading),0],pos=[s.x,s.y,s.alt+.5];
  const eye=cockpit?plus(plus(pos,mul(forward,.15)),[0,0,.18]):plus(plus(pos,mul(forward,-7.5)),[0,0,3.1]);
@@ -115,7 +115,7 @@ export function renderFlight(canvas,s,diameter=.4318,{cockpit=false}={}){
  drawFaces(ctx,p,ground,false);
  const strip=(a,b)=>({v:[[a,-16,.015],[b,-16,.015],[b,16,.015],[a,16,.015]],c:"#777d6c",alpha:1});
  const surface=[];
- for(const [a,b] of [[-40,190],[runway.start,runway.end]]){
+ for(const [a,b] of [[runway.start,runway.end]]){
   for(let x=a;x<b;x+=10)surface.push(strip(x,Math.min(x+10,b)));
   for(let x=a+12;x<b-8;x+=20)surface.push({v:[[x,-.55,.03],[x+8,-.55,.03],[x+8,.55,.03],[x,.55,.03]],c:"#faf1da",alpha:1});
  }
@@ -126,7 +126,7 @@ export function renderFlight(canvas,s,diameter=.4318,{cockpit=false}={}){
  const height=5+Math.abs((i*7+j*13)%6),base=p([x,y,0]),top=p([x,y,height]);if(!base||!top)continue;trees.push({base,top,depth:base[2]});}
  trees.sort((a,b)=>b.depth-a.depth);
  for(const {base,top} of trees){const r=Math.max(2,Math.min(19,Math.abs(base[1]-top[1])*.42));ctx.strokeStyle="#6e765a";ctx.lineWidth=Math.max(1,r*.18);ctx.beginPath();ctx.moveTo(base[0],base[1]);ctx.lineTo(top[0],top[1]);ctx.stroke();ctx.fillStyle="#627d5b";ctx.beginPath();ctx.ellipse(top[0],top[1]+r*.3,r*.75,r,0,0,2*Math.PI);ctx.fill();}
- GATES.forEach((g,i)=>{if(i<s.gate)return;const pts=Array.from({length:49},(_,k)=>p([g.x,g.y+g.r*Math.cos(k*2*Math.PI/48),g.z+g.r*Math.sin(k*2*Math.PI/48)]));if(pts.some(x=>!x))return;ctx.strokeStyle=i===s.gate?"#db8541":"#f7dfaa";ctx.lineWidth=i===s.gate?4:2;ctx.beginPath();pts.forEach((q,k)=>k?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1]));ctx.stroke();const q=p([g.x,g.y,g.z+g.r+6]);if(q){ctx.font="bold 13px system-ui";ctx.textAlign="center";ctx.fillStyle="#374b36";ctx.fillText("CHECKPOINT "+(i+1),q[0],q[1]);ctx.textAlign="left";}});
+ GATES.forEach((g,i)=>{if(i!==s.gate)return;const pts=Array.from({length:49},(_,k)=>p([g.x,g.y+g.r*Math.cos(k*2*Math.PI/48),g.z+g.r*Math.sin(k*2*Math.PI/48)]));if(pts.some(x=>!x))return;ctx.strokeStyle=i===s.gate?"#db8541":"#f7dfaa";ctx.lineWidth=i===s.gate?4:2;ctx.beginPath();pts.forEach((q,k)=>k?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1]));ctx.stroke();const q=p([g.x,g.y,g.z+g.r+6]);if(q){ctx.font="bold 13px system-ui";ctx.textAlign="center";ctx.fillStyle="#374b36";ctx.fillText("CHECKPOINT "+(i+1),q[0],q[1]);ctx.textAlign="left";}});
  // Use the same dimensioned aircraft mesh, with bank/pitch applied.
  const pitch=s.pitch||0,bank=-(s.bank||0); // positive right turn lowers right wing
  const transform=([x,y,z])=>{
@@ -146,5 +146,5 @@ export function renderFlight(canvas,s,diameter=.4318,{cockpit=false}={}){
  // Route pointer is available even if the ring is outside the camera view.
  const g=GATES[s.gate]||{x:(runway.start+runway.end)/2,y:0,z:0},dx=g.x-s.x,dy=g.y-s.y,rel=Math.atan2(dy,dx)-heading;
  const a=Math.atan2(Math.sin(rel),Math.cos(rel));const bx=w/2+Math.max(-w*.38,Math.min(w*.38,a*w*.27));
- ctx.fillStyle="#fffdf0";ctx.strokeStyle="#71826b";ctx.lineWidth=1;ctx.beginPath();ctx.roundRect(bx-66,12,132,38,5);ctx.fill();ctx.stroke();ctx.fillStyle="#3f513d";ctx.font="bold 11px system-ui";ctx.textAlign="center";ctx.fillText((s.gate<GATES.length?"GATE "+(s.gate+1):"LANDING STRIP")+" · "+Math.round(Math.hypot(dx,dy))+" m",bx,28);ctx.font="11px system-ui";ctx.fillText(Math.abs(a)<.12?"straight ahead":a<0?"← steer left":"steer right →",bx,42);ctx.textAlign="left";
+ ctx.fillStyle="#fffdf0";ctx.strokeStyle="#71826b";ctx.lineWidth=1;ctx.beginPath();ctx.roundRect(bx-92,12,184,38,5);ctx.fill();ctx.stroke();ctx.fillStyle="#3f513d";ctx.font="bold 11px system-ui";ctx.textAlign="center";ctx.fillText((s.gate<GATES.length?courseProgress(s).toUpperCase():"RUNWAY")+" · "+Math.round(Math.hypot(dx,dy))+" m",bx,28);ctx.font="11px system-ui";ctx.fillText(Math.abs(a)<.12?"straight ahead":a<0?"← steer left":"steer right →",bx,42);ctx.textAlign="left";
 }

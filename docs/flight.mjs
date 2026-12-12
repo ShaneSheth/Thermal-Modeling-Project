@@ -1,5 +1,6 @@
 import {point,newState,advance,PROPS} from "./system.mjs";
 import {GATES,runway,renderFlight} from "./airframe3d.mjs";
+import {courseProgress} from "./course.mjs";
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 export function startFlight(c){return {x:0,y:0,alt:0,speed:0,heading:0,pitch:0,bank:0,rotor:0,gate:0,airborne:false,done:false,success:false,reason:"",dist:0,thermal:newState(c),samples:[{time:0,motor:c.ambient,esc:c.ambient,battery:c.ambient}]};}
 export function stepFlight(c,s,input,dt){
@@ -32,11 +33,11 @@ export function stepFlight(c,s,input,dt){
  function end(reason,success=false){s.done=true;s.success=success;s.reason=reason;s.samples.push({time:s.thermal.time,motor:s.thermal.motor,esc:s.thermal.esc,battery:s.thermal.battery});}
  if(s.airborne&&s.alt<=0){
   s.alt=0;
-  if(s.gate===GATES.length&&s.x>=runway.start&&s.x<=runway.end&&Math.abs(s.y)<=16&&s.speed<=16)end("Landing complete",true);
+  if(s.gate===GATES.length&&s.x>=runway.start&&s.x<=runway.end&&Math.abs(s.y)<=runway.half&&s.speed<=16&&Math.cos(s.heading)>.85)end("Landing complete",true);
   else end("Touchdown outside the landing conditions. Try again.");
  }else if(!s.airborne&&s.x>190)end("Runway ended before takeoff. Hold climb once you reach 13 m/s.");
  if(!s.done&&s.thermal.soc<=0)end("Battery depleted.");
- if(!s.done&&s.thermal.time>240)end("Flight time limit reached.");
+ if(!s.done&&s.thermal.time>300)end("Flight time limit reached.");
  return s;
 }
 
@@ -46,14 +47,15 @@ export function autopilot(c,s,target=24,aggressiveness=1){
  if(!s.airborne){climb=s.speed>=13?.72:0;speedTarget=17;}
  else{
   const g=GATES[s.gate];
-  const waypoint=g||{x:Math.max(1050,s.x+85),y:0,z:0};
+  const waypoint=g||{x:Math.max(160,s.x+85),y:0,z:0};
   const course=Math.atan2(waypoint.y-s.y,waypoint.x-s.x);
   const error=Math.atan2(Math.sin(course-s.heading),Math.cos(course-s.heading));
   turn=clamp(error*3.4,-1,1);
-  let altTarget=g?g.z:Math.max(0,22*(900-s.x)/100);
-  if(!g){speedTarget=s.x<740?Math.min(target,19):14;altTarget=Math.max(s.x<runway.start?2:0,altTarget);}
+  let altTarget=g?g.z:Math.max(0,24*(65-s.x)/365);
+  if(!g){speedTarget=s.x< -150?Math.min(target,19):14;altTarget=Math.max(s.x<runway.start?2:0,altTarget);}
+  if(g&&[1,3,5].includes(g.stage))speedTarget=Math.min(target,26);
   climb=clamp((altTarget-s.alt)*.16*aggressiveness,-.95,.95);
-  if(!g&&s.x>=runway.start&&s.alt<2)climb=-.45;
+  if(!g&&s.x>=55&&s.alt<2)climb=-.45;
  }
  const drag=.5*1.18*s.speed*s.speed*.55*(approach?.265:.085)+(s.airborne?0:2.4);
  const wanted=Math.max(0,drag+10.5*9.81*Math.sin(climb*.15)+10.5*clamp((speedTarget-s.speed)*.65,-2,2.8));
@@ -68,9 +70,9 @@ export function flightHint(s){
  if(s.gate<GATES.length){
   const g=GATES[s.gate],dz=g.z-s.alt,dx=g.x-s.x,dy=g.y-s.y,a=Math.atan2(Math.sin(Math.atan2(dy,dx)-s.heading),Math.cos(Math.atan2(dy,dx)-s.heading));
   const direction=Math.abs(a)<.12?"keep straight":a<0?"turn left":"turn right";
-  return "Checkpoint "+(s.gate+1)+": "+direction+(dz>5?", climb":dz< -5?", descend":", hold altitude")+".";
+  return courseProgress(s)+": "+direction+(dz>5?", climb":dz< -5?", descend":", hold altitude")+".";
  }
- return "All rings cleared. Align with the second runway; reduce throttle and descend below 16 m/s. Land between its ends.";
+ return "All maneuvers complete. Align with the departure runway; reduce throttle and descend below 16 m/s. Land between its ends.";
 }
 export function mountFlight(canvas,{getConfig,onUpdate,onFinish,cockpit=null}){
  let c=getConfig(),s=startFlight(c),playing=false,last=0,lastUI=0,keys={up:false,down:false,left:false,right:false},throttle=1,mode="auto",target=24,aggressiveness=1;
@@ -84,7 +86,7 @@ export function mountFlight(canvas,{getConfig,onUpdate,onFinish,cockpit=null}){
   if(playing&&active()){
    // Modest 1.5x simulation speed, small substeps.
    let remain=dt*1.5;
-   while(remain>1e-6&&!s.done){const h=Math.min(.025,remain);stepFlight(c,s,mode==="auto"?autopilot(c,s,target,aggressiveness):{...keys,throttle},h);remain-=h;}
+   while(remain>1e-6&&!s.done){const h=Math.min(.025,remain);stepFlight(c,s,mode==="auto"?autopilot(c,s,target,aggressiveness):{...keys,throttle,approach:s.gate===GATES.length},h);remain-=h;}
    draw();
    if(now-lastUI>140||s.done){lastUI=now;onUpdate(s,playing);}
    if(s.done){playing=false;onUpdate(s,false);onFinish(s,c);}

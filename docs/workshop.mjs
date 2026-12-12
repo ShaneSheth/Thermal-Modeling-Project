@@ -3,6 +3,8 @@ import {orbitViewer} from "./airframe3d.mjs";
 import {mountFlight,flightHint} from "./flight.mjs";
 import {selectPart} from "./studio.js";
 import {mountCockpit} from "./cockpit.mjs";
+import {GATES,courseProgress,stageIndex,drawCourseMap} from "./course.mjs";
+import {assess} from "./guidance.mjs";
 const $=id=>document.getElementById(id);
 const fmt=(x,d=1)=>Number(x).toFixed(d);
 const C={motor:"#b65c3c",esc:"#71846b",battery:"#b99b52",ink:"#344b38",grid:"#d0d7c4"};
@@ -130,10 +132,24 @@ function runBench(){
 }
 let flight=null,flightMode="auto";
 const cockpit=mountCockpit($("cockpit-gauges"),$("instrument-title"),$("instrument-help"));
+function renderGuidance(s,p){
+ const issues=s.done?[]:assess(config,s,p,flightMode);
+ const section=$("fly");
+ section.querySelectorAll("[data-alert]").forEach(el=>el.removeAttribute("data-alert"));
+ const rows=$("flight-telemetry").querySelectorAll(".comparison-row"),targets=$("flight-targets").querySelectorAll(".comparison-row");
+ const metricEls={motor:[$("flight-motor").parentElement,targets[3]],esc:[$("flight-other").parentElement,targets[4]],battery:[$("flight-other").parentElement,targets[5]],heat:[rows[6]],current:[rows[3],targets[6]],"motor-current":[rows[3]],voltage:[rows[4]],sag:[rows[5]],soc:[$("flight-soc").parentElement,targets[2]]};
+ const highlight=(el,level)=>{if(el&&el.dataset.alert!=="critical")el.dataset.alert=level;};
+ for(const issue of issues){
+  for(const id of issue.controls)highlight($(id).closest(".flight-control"),issue.level);
+  for(const key of issue.metrics)for(const el of metricEls[key]||[])highlight(el,issue.level);
+ }
+ const panel=$("live-coach");panel.dataset.coach=issues[0]?.level||"normal";
+ panel.innerHTML=issues.length?'<strong>Adjust now</strong>'+issues.map(i=>'<p>'+i.message+'</p>').join(""):'<strong>'+(s.done?"Flight complete":"Live readings in range")+'</strong><p>'+(s.done?"Review the debrief for any earlier limit violations.":"Watch the outlined telemetry and controls when a reading needs attention.")+'</p>';
+}
 function onFlightUpdate(s,playing){
- $("flight-stage").textContent=s.done?"MISSION ENDED":s.airborne?(s.gate===3?"LANDING APPROACH":"IN FLIGHT"):playing?"TAKEOFF ROLL":"READY ON RUNWAY";
+ $("flight-stage").textContent=s.done?"MISSION ENDED":s.airborne?(s.gate===GATES.length?"LANDING APPROACH":courseProgress(s).toUpperCase()):playing?"TAKEOFF ROLL":"READY ON RUNWAY";
  $("flight-clock").textContent=fmt(s.thermal.time,0)+" s";
- $("flight-checkpoints").textContent=s.gate+" / 3 checkpoints";
+ $("flight-checkpoints").textContent="Stage "+(stageIndex(s)+1)+" / 7";
  $("flight-speed").textContent=fmt(s.speed,1)+" m/s";$("flight-alt").textContent=fmt(s.alt,0)+" m";
  $("flight-soc").textContent=fmt(s.thermal.soc*100,0)+"%";
  $("flight-motor").textContent=fmt(s.thermal.motor,1)+"°C";$("flight-other").textContent=fmt(s.thermal.esc,0)+" / "+fmt(s.thermal.battery,0)+"°C";
@@ -142,10 +158,11 @@ function onFlightUpdate(s,playing){
  if($("flight-hint").textContent!==hint)$("flight-hint").textContent=hint;$("flight-start").textContent=s.done?"Start again":playing?"Pause flight":s.thermal.time>0?"Resume flight":"Start flight";
  const p=s.lastPoint||point(config,0,s.speed,s.thermal.soc),t=s.thermal;
  cockpit.update(s,p);$("cockpit-power").textContent=fmt((s.throttle||0)*100,0)+"%";
- const hot=["motor","esc","battery"].some(k=>t[k]>60),electrical=t.warning.length>0,low=t.soc<.2;
+ const hot=["motor","esc","battery"].some(k=>t[k]>60),electrical=p.warning.length>0,low=t.soc<.2;
  $("cockpit-warning").textContent=hot?"TEMP LIMIT":low?"LOW RESERVE":electrical?"CURRENT ALERT":"SYSTEMS NORMAL";$("cockpit-warning").classList.toggle("alert",hot||low||electrical);
  $("flight-telemetry").innerHTML=[["Throttle",fmt((s.throttle||0)*100,0)+"%"],["Motor RPM",fmt(p.rpm,0)],["Thrust",fmt(p.thrust)+" N"],["Battery current",fmt(p.current)+" A"],["Terminal voltage",fmt(p.voltage,2)+" V"],["Voltage sag",fmt(p.ocv-p.voltage,2)+" V"],["Motor / ESC / battery heat",fmt(p.motorHeat,0)+" / "+fmt(p.escHeat,0)+" / "+fmt(p.batteryHeat,0)+" W"],["Shaft / electrical power",fmt(p.shaft,0)+" / "+fmt(p.input,0)+" W"],["Motor efficiency",fmt(p.motorEfficiency*100,0)+"%"]].map(([k,v])=>"<div class=\"comparison-row\"><span>"+k+"</span><strong>"+v+"</strong></div>").join("");
- $("flight-targets").innerHTML=[["Course",s.gate+" / 3 rings; "+(s.success?"landed":"landing pending")],["Speed / active target",fmt(s.speed)+" / "+(s.commandTarget===null||s.commandTarget===undefined?(flightMode==="auto"?$("target-speed").value:"manual"):fmt(s.commandTarget,0))+" m/s"],["Reserve ≥ 20%",fmt(t.soc*100,0)+"%"],...["motor","esc","battery"].map(k=>[k+" peak ≤ 60°C",fmt(t.peak[k])+"°C"]),["Electrical ratings",t.warning.length?t.warning.join("; "):"Within example ratings"],["Energy used (minimize)",fmt(t.wh,2)+" Wh"]].map(([k,v],i)=>{const alert=(i===2&&low)||(i>=3&&i<=5&&t.peak[["motor","esc","battery"][i-3]]>60)||(i===6&&electrical);return "<div class=\"comparison-row"+(alert?" target-alert":"")+"\"><span>"+k+"</span><strong>"+v+"</strong></div>";}).join("");
+ $("flight-targets").innerHTML=[["Course",courseProgress(s)+(s.success?" · landed":"")],["Speed / active target",fmt(s.speed)+" / "+(s.commandTarget===null||s.commandTarget===undefined?(flightMode==="auto"?$("target-speed").value:"manual"):fmt(s.commandTarget,0))+" m/s"],["Reserve ≥ 20%",fmt(t.soc*100,0)+"%"],...["motor","esc","battery"].map(k=>[k+" ≤ 60°C",fmt(t[k])+"°C"]),["Electrical ratings",p.warning.length?p.warning.join("; "):"Within example ratings"],["Energy used (minimize)",fmt(t.wh,2)+" Wh"]].map(([k,v],i)=>{const alert=(i===2&&low)||(i>=3&&i<=5&&t[["motor","esc","battery"][i-3]]>60)||(i===6&&electrical);return "<div class=\"comparison-row"+(alert?" target-alert":"")+"\"><span>"+k+"</span><strong>"+v+"</strong></div>";}).join("");
+ renderGuidance(s,p);$("course-map").innerHTML=drawCourseMap(s);
  $("flight-hardware").textContent=BATTERIES[config.battery].name+" · "+MOTORS[config.motor].name+" · "+PROPS[config.prop].name+" · "+ESCS[config.esc].name;
 }
 function onFlightFinish(s,c){
@@ -162,7 +179,7 @@ function onFlightFinish(s,c){
  if(!advice.length)advice.push("Try again with a lower-energy route and compare Wh/km among successful missions.");
  if(t.warning.length)advice.push("Electrical limits were exceeded; compare the measured-in-simulation peak currents with the example component ratings below.");
  $("debrief-advice").textContent=advice.join(" ");
- const details=[["Course",s.reason+"; "+s.gate+" of 3 checkpoints cleared."],["Battery",fmt(t.soc*100,1)+"% remaining; peak pack current "+fmt(s.peakCurrent||0)+" A versus "+BATTERIES[c.battery].max+" A example rating. Internal resistance converts current into I²R heat."],["Motor","Peak motor current "+fmt(s.peakMotorCurrent||0)+" A versus "+MOTORS[c.motor].max+" A; motor loss energy "+fmt(s.lossWh?.motor||0,2)+" Wh."],["ESC","Example efficiency "+fmt(ESCS[c.esc].eta*100,0)+"%; heat loss "+fmt(s.lossWh?.esc||0,2)+" Wh."],...["motor","esc","battery"].map(k=>[k+" temperature",fmt(t.peak[k])+"°C peak"+(s.firstLimit?.[k]!==undefined?"; crossed 60°C at "+fmt(s.firstLimit[k],1)+" s. Heat input exceeded removal.":"; within the example limit.")])];
+ const details=[["Course",s.reason+"; "+s.gate+" of "+GATES.length+" course waypoints cleared."],["Battery",fmt(t.soc*100,1)+"% remaining; peak pack current "+fmt(s.peakCurrent||0)+" A versus "+BATTERIES[c.battery].max+" A example rating. Internal resistance converts current into I²R heat."],["Motor","Peak motor current "+fmt(s.peakMotorCurrent||0)+" A versus "+MOTORS[c.motor].max+" A; motor loss energy "+fmt(s.lossWh?.motor||0,2)+" Wh."],["ESC","Example efficiency "+fmt(ESCS[c.esc].eta*100,0)+"%; heat loss "+fmt(s.lossWh?.esc||0,2)+" Wh."],...["motor","esc","battery"].map(k=>[k+" temperature",fmt(t.peak[k])+"°C peak"+(s.firstLimit?.[k]!==undefined?"; crossed 60°C at "+fmt(s.firstLimit[k],1)+" s. Heat input exceeded removal.":"; within the example limit.")])];
  $("debrief-diagnosis").innerHTML="<h3>What happened, and why?</h3>"+details.map(([k,v])=>"<div><strong>"+k+"</strong><p>"+v+"</p></div>").join("");
  const ref=mission(c,.50).state;const variants=[["Smaller 15 × 8 propeller",{prop:0}],["Lower-KV motor",{motor:0}],["5 Ah battery",{battery:2}],["99% efficient ESC",{esc:2}],["More exposed-component cooling",{cooling:1.5}]];
  $("debrief-changes").innerHTML="<h3>Which change should you try?</h3><p>One-at-a-time comparisons on the same prescribed bench profile, not a replay of your flown route. Lower peaks and energy use may trade off against thrust.</p>"+variants.filter(([,change])=>Object.entries(change).some(([k,v])=>c[k]!==v)).map(([label,change])=>{const next={...c,...change},a=mission(next,.50).state;const oldTh=point(c,.5,24).thrust,newTh=point(next,.5,24).thrust;return "<div class=\"comparison-row\"><span>"+label+"</span><strong>"+fmt(a.peak.motor-ref.peak.motor)+"°C motor · "+fmt(a.peak.esc-ref.peak.esc)+"°C ESC · "+fmt((a.soc-ref.soc)*100)+" pp reserve · "+fmt(newTh-oldTh)+" N cruise thrust</strong></div>";}).join("");

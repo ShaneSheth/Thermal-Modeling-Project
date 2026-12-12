@@ -86,11 +86,11 @@
    <svg id="hero-aircraft" viewBox="0 0 740 490" role="img" aria-label="Orthographic oblique view of a proportioned electric model airplane">
     <circle cx="370" cy="245" r="210" fill="#d9dec9" opacity=".85"/>
     <circle cx="370" cy="245" r="190" fill="none" stroke="#bbc6ae" stroke-dasharray="2 8"/>
-    <g id="hero-oblique"><use href="#airplane" width="740" height="490"/></g>
+    <g id="hero-oblique"><use href="#airplane" width="740" height="490"/><g class="cad-overlay" fill="none" stroke="#617a65" stroke-width="1" opacity=".7"><path d="M65 245H675M370 35V450" stroke-dasharray="7 5"/><path d="M95 100H645M95 390H645M95 92V108M645 92V108M95 382V398M645 382V398" stroke-dasharray="4 4"/><ellipse cx="370" cy="245" rx="215" ry="120" transform="rotate(-16 370 245)" stroke-dasharray="3 5"/><path d="M170 185L115 145H55M520 310L580 350H665"/><circle cx="170" cy="185" r="4"/><circle cx="520" cy="310" r="4"/></g><g class="cad-overlay" font-family="monospace" font-size="10" fill="#536b54"><text x="55" y="139">REFERENCE PLANE</text><text x="572" y="367">AIRFRAME STUDY</text><text x="104" y="95">CONSTRUCTION AXIS</text></g></g>
     <g id="hero-top" hidden><use href="#airplane-top" width="740" height="490"/></g>
     <g fill="#52664e" font-family="monospace" font-size="12"><text x="26" y="37">FIG. 01</text><text x="26" y="53">AIRFRAME STUDY</text></g>
    </svg>
-   <div class="aircraft-view-controls" aria-label="Aircraft view"><button class="small-toggle" id="oblique-view" aria-pressed="true">3/4 view</button><button class="small-toggle" id="top-view" aria-pressed="false">Top view</button></div>
+   <div class="aircraft-view-controls" aria-label="Aircraft view"><button class="small-toggle" id="oblique-view" aria-pressed="true">3/4 view</button><button class="small-toggle" id="top-view" aria-pressed="false">Top view</button><button class="small-toggle" id="cad-toggle" aria-pressed="true">CAD study</button></div>
    <figcaption><span class="caption-key">P01</span> A proportioned electric model airplane. Wingspan and aspect ratio follow the project; other airframe dimensions are illustrative.</figcaption>
   </figure>
  </div>
@@ -272,7 +272,7 @@
 <section id="fly" class="screen lesson" data-screen="fly" hidden>
  <div class="lesson-top"><p class="eyebrow"><span class="dot"></span> 05 / FLIGHT TEST</p><span class="progress-note">LESSON 5 OF 5</span></div>
  <div class="flight-heading"><div><h1>Fly what you built.</h1><p class="lesson-deck">Watch the aircraft and pilot's view together. Let autopilot fly while you manage power, cooling and the mission targets.</p></div><div class="flight-start-actions"><button id="flight-start" class="primary">Start flight</button><button id="flight-reset" class="small-toggle">Reset</button></div></div>
- <div class="flight-status"><span id="flight-stage">READY ON RUNWAY</span><span id="flight-checkpoints">0 / 3 checkpoints</span><span id="flight-clock">0 s</span><span id="flight-hardware"></span><a id="debrief-jump" href="#flight-debrief" hidden>Read debrief ↓</a></div>
+ <div class="flight-status"><span id="flight-stage">READY ON RUNWAY</span><span id="flight-checkpoints">Stage 1 / 7</span><span id="flight-clock">0 s</span><span id="flight-hardware"></span><a id="debrief-jump" href="#flight-debrief" hidden>Read debrief ↓</a></div>
  <div class="flight-instruments" aria-label="Essential flight telemetry">
     <div><small>AIRSPEED</small><strong id="flight-speed">0 m/s</strong></div><div><small>ALTITUDE</small><strong id="flight-alt">0 m</strong></div><div><small>BATTERY</small><strong id="flight-soc">100%</strong></div><div><small>MOTOR</small><strong id="flight-motor">25°C</strong></div><div><small>ESC / BATTERY</small><strong id="flight-other">25 / 25°C</strong></div><div><small>ENERGY</small><strong id="flight-energy">0 Wh</strong></div>
  </div>
@@ -308,12 +308,12 @@
     <div class="cockpit-guide"><strong id="instrument-title">Read the instrument panel</strong><p id="instrument-help">Select any instrument to learn what a pilot uses it for. The AP switch changes the actual flight mode.</p></div>
    </figure>
    <p id="flight-hint" class="flight-hint" aria-live="polite">Autopilot is ready. Press Start flight.</p>
-   <p class="view-disclaimer">Illustrative training cockpit, not the physical cockpit of this model aircraft. Both cameras show the same simplified flight.</p>
+   <details class="course-preview"><summary>DBF flight course · live map</summary><div id="course-map"></div><p>Takeoff → 180° → straight → 360° → straight → 180° → land. Illustrative distances, not official field dimensions.</p></details><p class="view-disclaimer">Illustrative training cockpit, not the physical cockpit of this model aircraft. Both cameras show the same simplified flight.</p>
   </div>
   <aside class="flight-analysis" aria-label="Live telemetry and mission goals">
    <section class="telemetry-sheet"><p class="eyebrow">04 · LIVE PROPULSION</p><div id="flight-telemetry"></div></section>
-   <section class="telemetry-sheet"><p class="eyebrow">05 · MISSION TARGETS</p><div id="flight-targets"></div><p class="small-note">Classroom thermal and current limits; not manufacturer ratings.</p></section>
-   <details class="technical"><summary>Mission rules</summary><p>Pass three rings and land below 16 m/s. Finish with at least 20% charge, stay at or below 60°C and within the example electrical ratings. Minimize energy among successful flights. Simplified motion, not full aerodynamics.</p></details>
+   <section class="telemetry-sheet"><p class="eyebrow">05 · MISSION TARGETS</p><div id="flight-targets"></div><p class="small-note">Live limits; earlier violations remain in your debrief.</p></section>
+   <div id="live-coach" class="live-coach" data-coach="normal"><strong>Live readings in range</strong></div><details class="technical"><summary>Mission rules</summary><p>Complete both 180° turns and the 360° turn, then land on the departure runway below 16 m/s. Finish with at least 20% charge, stay at or below 60°C and within the example electrical ratings. Minimize energy among successful flights. Simplified motion, not full aerodynamics.</p></details>
   </aside>
  </div>
  <section id="flight-debrief" class="bench-results" hidden><p class="eyebrow"><span class="dot"></span> POST-FLIGHT DEBRIEF</p><h2 id="debrief-title"></h2><div id="debrief-metrics" class="bench-summary"></div><div id="debrief-objectives" class="objectives"></div><p id="debrief-advice" class="insight"></p><div id="debrief-diagnosis" class="diagnosis"></div><div id="debrief-changes" class="comparison-sheet"></div><div id="flight-temp-chart"></div><div class="build-actions"><a class="primary" href="#build">Improve your design →</a><button id="fly-again" class="small-toggle">Fly again</button></div></section>

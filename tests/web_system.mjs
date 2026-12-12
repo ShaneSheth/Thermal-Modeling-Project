@@ -37,7 +37,7 @@ assert(flight.airborne&&!flight.done,"Default design must be able to take off");
 const before=flight.heading;stepFlight(DEFAULT,flight,{throttle:1,right:true},.1);assert(flight.heading>before);
 const g=GATES[0];Object.assign(flight,{x:g.x,y:g.y,z:g.z,alt:g.z,speed:20,heading:0,pitch:0});
 stepFlight(DEFAULT,flight,{throttle:.7},.025);assert.equal(flight.gate,1);
-Object.assign(flight,{gate:3,x:900,y:0,alt:.015,speed:12,pitch:-.15,airborne:true});
+Object.assign(flight,{gate:GATES.length,x:100,y:0,alt:.015,speed:12,pitch:-.15,airborne:true});
 stepFlight(DEFAULT,flight,{throttle:.2,down:true},.1);
 assert(flight.done&&flight.success,"In-range landing should complete the mission");
 assert(flight.thermal.wh>0);
@@ -46,5 +46,9 @@ console.log("Coupled model: 9 Python operating points, heat and energy balances,
 const auto=startFlight(STARTER);for(let i=0;i<12000&&!auto.done;i++)stepFlight(STARTER,auto,autopilot(STARTER,auto,24),.025);
 console.log("Autopilot outcome:",JSON.stringify({success:auto.success,reason:auto.reason,gate:auto.gate,x:auto.x,y:auto.y,alt:auto.alt,speed:auto.speed,peak:auto.thermal.peak,soc:auto.thermal.soc,warnings:auto.thermal.warning}));
 assert(auto.success,"Starter autopilot must complete takeoff, gates and landing");
+assert.equal(auto.gate,GATES.length);
 assert(auto.lastPoint&&auto.peakCurrent>0);
 const rightTurn=startFlight(DEFAULT);stepFlight(DEFAULT,rightTurn,{throttle:.6,right:true},.1);assert(rightTurn.heading>0&&rightTurn.bank>0);
+
+import {assess} from "../docs/guidance.mjs";
+const live=startFlight(DEFAULT),p=point(DEFAULT,0,20);live.thermal.motor=65;assert(assess(DEFAULT,live,p).some(i=>i.id==="motor"&&i.controls.includes("flight-cooling")));live.thermal.motor=40;assert.equal(assess(DEFAULT,live,p).length,0);

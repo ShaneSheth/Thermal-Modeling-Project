@@ -282,3 +282,16 @@ main:has(#fly:not([hidden])){max-width:1680px;padding-inline:clamp(12px,2.4vw,38
 @media(min-width:1550px) and (min-height:820px){#fly #flight-canvas{height:245px}#fly #cockpit-canvas{height:175px}}
 @media(max-width:1050px){#fly .flight-station{grid-template-columns:minmax(180px,.9fr) minmax(300px,1.6fr)}#fly .flight-analysis{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr}#fly .flight-analysis .technical{grid-column:1/-1}#fly .flight-views{grid-column:2;grid-row:1}#fly .flight-activity{grid-column:1;grid-row:1}}
 @media(max-width:700px){#fly .flight-heading{align-items:flex-start;flex-direction:column;gap:10px}#fly .flight-status{gap:5px 10px}#flight-hardware{margin-left:0;width:100%}#fly .flight-instruments{grid-template-columns:repeat(3,minmax(0,1fr))}#fly .flight-instruments>div{padding:5px 7px}#fly .flight-station{grid-template-columns:1fr;gap:10px}#fly .flight-views{grid-column:1;grid-row:1}#fly .flight-activity{grid-column:1;grid-row:2}#fly .flight-analysis{grid-column:1;display:grid;grid-template-columns:1fr}#fly #flight-canvas{height:190px}#fly #cockpit-canvas{height:145px}.cockpit-gauge>span{font-size:7px}.cockpit-gauge svg{max-height:59px}.flight-start-actions{width:100%}.flight-start-actions .primary{flex:1;justify-content:center}}
+
+/* Reversible drafting overlay, and linked live coaching. */
+#hero-aircraft:not(.plain-aircraft) #hero-oblique>use{opacity:.82}
+#hero-aircraft.plain-aircraft .cad-overlay{display:none}
+#cad-toggle[aria-pressed=true]{background:#53684e;color:#fffdf7}
+#fly [data-alert=warning]{outline:2px solid #b58a3f;outline-offset:-2px;background:#f6ecd5!important}
+#fly [data-alert=critical]{outline:2px solid #b65c3c;outline-offset:-2px;background:#f1ddd0!important}
+#fly [data-alert=warning] strong,#fly [data-alert=warning] output{color:#8b6327}
+#fly [data-alert=critical] strong,#fly [data-alert=critical] output{color:#a3442c}
+#fly .flight-control[data-alert]{border-radius:4px;padding-inline:6px}
+.live-coach{padding:8px;border:1px solid #c7d1bc;border-radius:4px;background:#edf0e2;font-size:11px;color:#41553d;line-height:1.4}
+.live-coach p{margin:4px 0 0}.live-coach[data-coach=warning]{border-color:#b58a3f;background:#f6ecd5}.live-coach[data-coach=critical]{border-color:#b65c3c;background:#f1ddd0}
+.course-preview{font-size:11px;color:#53684e;border:1px solid #cbd3bf;border-radius:4px;padding:5px 8px;background:#f5f3e9}.course-preview summary{cursor:pointer;font-weight:650}.course-preview svg{display:block;width:100%;max-height:190px}.course-preview p{margin:3px 0}

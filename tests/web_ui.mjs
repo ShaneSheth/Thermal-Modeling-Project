@@ -109,6 +109,9 @@ try{
  await page.screenshot({path:"web-preview/07-flight.png",fullPage:true});
  await page.locator("#flight-reset").click();
  assert.equal(await page.locator("#flight-soc").innerText(),"100%");
+ assert.match(await page.locator("#flight-checkpoints").innerText(),/Stage 1/);
+ assert.equal(await page.locator("#course-map svg").count(),1);
+ assert.match(await page.locator("#live-coach").innerText(),/Live readings in range/);
  await page.setViewportSize({width:390,height:844});
  for(const route of ["home","thrust","inspect","heat","build","fly"]){
   await page.goto(url+"/#"+route);
