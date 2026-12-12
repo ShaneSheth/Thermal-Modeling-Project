@@ -123,4 +123,17 @@ function renderHeat(){
 $("current").addEventListener("input",renderHeat);
 all('input[name="guess"]').forEach(r=>r.addEventListener("change",renderHeat));
 $("double-current").addEventListener("click",()=>{$("current").value="50";renderHeat();});
+function setAircraftView(top){
+  $("hero-oblique").hidden=top;
+  $("hero-top").hidden=!top;
+  // SVG groups do not implement HTMLElement.hidden in all browsers.
+  $("hero-oblique").toggleAttribute("hidden",top);
+  $("hero-top").toggleAttribute("hidden",!top);
+  $("oblique-view").setAttribute("aria-pressed",String(!top));
+  $("top-view").setAttribute("aria-pressed",String(top));
+  $("hero-aircraft").setAttribute("aria-label",top?"Symmetric top view of the model airplane, with a 1.82 meter wingspan":"Orthographic three-quarter view of a proportioned electric model airplane");
+}
+$("oblique-view").addEventListener("click",()=>setAircraftView(false));
+$("top-view").addEventListener("click",()=>setAircraftView(true));
+setAircraftView(false);
 selectPart("battery");renderThrust();renderHeat();route();
