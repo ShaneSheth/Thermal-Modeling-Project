@@ -1,29 +1,31 @@
-import {DEFAULT,MOTORS,BATTERIES,PROPS,ESCS,LIMITS,point,motorCurve,mission} from "./system.mjs";
+import {DEFAULT,STARTER,MOTORS,BATTERIES,PROPS,ESCS,LIMITS,point,motorCurve,mission} from "./system.mjs";
 import {orbitViewer} from "./airframe3d.mjs";
 import {mountFlight,flightHint} from "./flight.mjs";
 import {selectPart} from "./studio.js";
 const $=id=>document.getElementById(id);
 const fmt=(x,d=1)=>Number(x).toFixed(d);
 const C={motor:"#b65c3c",esc:"#71846b",battery:"#b99b52",ink:"#344b38",grid:"#d0d7c4"};
-let config={...DEFAULT},cruise=.50,step=0,selected="battery",lastResult=null,dirty=true;
+let config={...STARTER},cruise=.50,step=0,selected="battery",lastResult=null,dirty=true;
 try{
- const stored=JSON.parse(localStorage.getItem("propulsion-design-v2")||"null");
+ const stored=JSON.parse(localStorage.getItem("propulsion-design-v3")||"null");
  if(stored&&["motor","battery","prop","esc"].every((k,i)=>Number.isInteger(stored[k])&&stored[k]>=0&&stored[k]<3)){
   for(const k of ["motor","battery","prop","esc"])config[k]=stored[k];
   for(const [k,min,max] of [["ambient",10,45],["cooling",.5,1.5],["health",.7,1]])if(Number.isFinite(stored[k])&&stored[k]>=min&&stored[k]<=max)config[k]=stored[k];
   if(Number.isFinite(stored.cruise)&&stored.cruise>=.4&&stored.cruise<=1)cruise=stored.cruise;
  }
 }catch{}
-function save(){try{localStorage.setItem("propulsion-design-v2",JSON.stringify({...config,cruise}));}catch{}}
+function save(){try{localStorage.setItem("propulsion-design-v3",JSON.stringify({...config,cruise}));}catch{}}
 const inspector=orbitViewer($("inspection-canvas"),{select:selectPart,getPart:()=>selected,isTransparent:()=>$("shell-toggle").getAttribute("aria-pressed")==="true"});
 function inspectionView(orbit){
  $("inspection-svg").toggleAttribute("hidden",orbit);$("inspection-canvas").hidden=!orbit;
  $("view-flat").setAttribute("aria-pressed",String(!orbit));$("view-orbit").setAttribute("aria-pressed",String(orbit));if(orbit)requestAnimationFrame(inspector.render);
 }
 $("view-flat").addEventListener("click",()=>inspectionView(false));
-$("view-orbit").addEventListener("click",()=>inspectionView(true));
-document.addEventListener("lab:part",e=>{selected=e.detail;inspector.render();});
+$("view-orbit").addEventListener("click",()=>{inspectionView(true);inspector.reset();});
+document.addEventListener("lab:part",e=>{selected=e.detail;inspector.focus(selected);});
+$("view-overview").addEventListener("click",()=>{inspectionView(true);inspector.reset();});
 document.addEventListener("lab:shell",inspector.render);
+$("starter-description").textContent="Balanced 450 KV motor · 8S 3.3 Ah battery · standard 96% ESC · 18 × 10 in propeller. Warm 35°C day and restricted cooling (60%). The larger propeller and restricted airflow are deliberate stresses. See which limits this design actually reaches.";
 const stages=[
  {key:"battery",name:"Battery",title:"Choose your energy source.",text:"A battery's voltage sets how much electrical pressure is available; capacity tells you how much charge it stores. Try a different pack and see how the same motor responds.",options:BATTERIES,notes:["Lower voltage, same 3.3 Ah capacity","Balanced starting point: 8 cells, 3.3 Ah","More usable charge and lower example resistance"],spec:p=>p.cells+" cells · "+p.ah+" Ah"},
  {key:"esc",name:"ESC",title:"Choose how you control power.",text:"The ESC regulates the power sent to the motor. Some of that power becomes heat. Try a more efficient controller and compare its electrical losses.",options:ESCS,notes:["More electrical loss at the same load","Balanced efficiency","Lower modeled heat loss"],spec:p=>Math.round(p.eta*100)+"% efficiency · "+p.max+" A example rating"},
@@ -94,6 +96,7 @@ function efficiencyMap(){
  html+='</div><div class="chart-legend"><span>0 RPM</span><span>'+fmt(topRPM,0)+' RPM</span><span>Dark green = higher modeled efficiency</span></div>';
  $("efficiency-map").innerHTML=html;
 }
+function compareDesign(r){const b=mission(STARTER,.50).state,s=r.state;const delta=(v,u)=>((v-u)>=0?"+":"")+fmt(v-u,1);$("baseline-comparison").innerHTML="<h3>Starter versus your design</h3><p>Same prescribed phase speeds; your selected throttle, temperature and cooling settings may differ.</p><div class=\"comparison-row\"><span>Energy used</span><strong>"+fmt(b.wh)+" → "+fmt(s.wh)+" Wh ("+delta(s.wh,b.wh)+")</strong></div><div class=\"comparison-row\"><span>Battery reserve</span><strong>"+fmt(b.soc*100)+"% → "+fmt(s.soc*100)+"%</strong></div>"+["motor","esc","battery"].map(k=>"<div class=\"comparison-row\"><span>"+k+" peak</span><strong>"+fmt(b.peak[k])+" → "+fmt(s.peak[k])+"°C</strong></div>").join("");}
 function runBench(){
  const r=mission(config,cruise);lastResult=r;dirty=false;
  const s=r.state,b=BATTERIES[config.battery],hottest=Object.entries(s.peak).sort((a,b)=>b[1]-a[1])[0],pc=point(config,cruise,24,Math.max(s.soc,.2)),staticP=point(config,cruise,0);
@@ -104,9 +107,9 @@ function runBench(){
  if(s.warning.length)notes.push(s.warning.join(". ")+".");
  if(!notes.length)notes.push("This example meets the reserve and temperature goals. Try changing one component and compare its energy use and peak temperatures.");
  $("bench-advice").textContent=notes.join(" ");
- phaseBars(r);
+ phaseBars(r);compareDesign(r);
  const heavy=r.phases.reduce((a,b)=>a.wh>b.wh?a:b);
- $("energy-explanation").textContent=heavy.name+" uses the most energy in this profile. The climb example assumes 35 seconds at 20 m/s and 85% throttle; energy to gain altitude is not modeled independently in this prescribed-speed bench.";
+ $("energy-explanation").textContent=heavy.name+" uses the most energy in this profile. The climb example assumes 35 seconds at 20 m/s and 55% throttle; energy to gain altitude is not modeled independently in this prescribed-speed bench.";
  const temperatures=["motor","esc","battery"].map(k=>({name:k[0].toUpperCase()+k.slice(1),color:C[k],values:r.rows.map(p=>[p.time,p[k]])}));
  lineChart("thermal-chart","Predicted temperature history","Flight time (s)","°C",temperatures,{minY:Math.min(config.ambient,20),limit:60});
  lineChart("battery-chart","Remaining battery charge","Flight time (s)","%",[{name:"Charge",color:C.battery,values:r.rows.map(p=>[p.time,p.soc*100])}],{minY:0,maxY:100,limit:20});
@@ -124,7 +127,7 @@ function runBench(){
  $("power-flow").innerHTML='<h4>Cruise energy flow · '+fmt(sum,0)+' W chemical power</h4><div class="stacked-flow">'+power.map(([n,v,c])=>'<i title="'+n+': '+fmt(v)+' W" style="width:'+(sum?100*v/sum:0)+'%;background:'+c+'"></i>').join("")+'</div>'+power.map(([n,v,c])=>'<div class="flow-row"><span><i style="background:'+c+'"></i>'+n+'</span><strong>'+fmt(v,1)+' W</strong></div>').join("")+'<p class="chart-note">Motor efficiency '+fmt(pc.motorEfficiency*100,0)+'% · ESC efficiency '+fmt(ESCS[config.esc].eta*100,0)+'% · propeller efficiency '+fmt(pc.propEfficiency*100,0)+'% · loaded propeller speed '+fmt(pc.rpm,0)+' RPM. At the same throttle, static thrust is '+fmt(staticP.thrust)+' N.</p>';
  $("bench-results").hidden=false;$("bench-results").scrollIntoView({behavior:"smooth",block:"start"});
 }
-let flight=null;
+let flight=null,flightMode="auto";
 function onFlightUpdate(s,playing){
  $("flight-stage").textContent=s.done?"MISSION ENDED":s.airborne?"IN FLIGHT":playing?"TAKEOFF ROLL":"READY ON RUNWAY";
  $("flight-checkpoints").textContent=s.gate+" / 3 checkpoints";
@@ -132,28 +135,44 @@ function onFlightUpdate(s,playing){
  $("flight-soc").textContent=fmt(s.thermal.soc*100,0)+"%";
  $("flight-motor").textContent=fmt(s.thermal.motor,1)+"°C";$("flight-other").textContent=fmt(s.thermal.esc,0)+" / "+fmt(s.thermal.battery,0)+"°C";
  $("flight-energy").textContent=fmt(s.thermal.wh,2)+" Wh";
- $("flight-hint").textContent=flightHint(s);$("flight-start").textContent=s.done?"Start again":playing?"Pause flight":s.thermal.time>0?"Resume flight":"Start flight";
+ $("flight-hint").textContent=flightMode==="auto"&&!s.done?(s.airborne?"Autopilot: "+flightHint(s):"Autopilot manages acceleration and takeoff. Change the cruise target to experiment."):flightHint(s);$("flight-start").textContent=s.done?"Start again":playing?"Pause flight":s.thermal.time>0?"Resume flight":"Start flight";
+ const p=s.lastPoint||point(config,0,s.speed,s.thermal.soc),t=s.thermal;
+ $("flight-telemetry").innerHTML=[["Throttle",fmt((s.throttle||0)*100,0)+"%"],["Motor RPM",fmt(p.rpm,0)],["Thrust",fmt(p.thrust)+" N"],["Battery current",fmt(p.current)+" A"],["Terminal voltage",fmt(p.voltage,2)+" V"],["Voltage sag",fmt(p.ocv-p.voltage,2)+" V"],["Motor / ESC / battery heat",fmt(p.motorHeat,0)+" / "+fmt(p.escHeat,0)+" / "+fmt(p.batteryHeat,0)+" W"],["Shaft / electrical power",fmt(p.shaft,0)+" / "+fmt(p.input,0)+" W"],["Motor efficiency",fmt(p.motorEfficiency*100,0)+"%"]].map(([k,v])=>"<div class=\"comparison-row\"><span>"+k+"</span><strong>"+v+"</strong></div>").join("");
+ $("flight-targets").innerHTML=[["Course",s.gate+" / 3 rings; "+(s.success?"landed":"landing pending")],["Cruise speed",fmt(s.speed)+" / "+$("target-speed").value+" m/s"],["Reserve ≥ 20%",fmt(t.soc*100,0)+"%"],...["motor","esc","battery"].map(k=>[k+" peak ≤ 60°C",fmt(t.peak[k])+"°C"]),["Electrical ratings",t.warning.length?t.warning.join("; "):"Within example ratings"],["Energy used (minimize)",fmt(t.wh,2)+" Wh"]].map(([k,v])=>"<div class=\"comparison-row\"><span>"+k+"</span><strong>"+v+"</strong></div>").join("");
  $("flight-hardware").textContent=BATTERIES[config.battery].name+" · "+MOTORS[config.motor].name+" · "+PROPS[config.prop].name+" · "+ESCS[config.esc].name;
 }
 function onFlightFinish(s,c){
- const t=s.thermal,thermal=Object.keys(LIMITS).every(k=>t.peak[k]<=LIMITS[k]),reserve=t.soc>=.2,win=s.success&&thermal&&reserve;
+ const t=s.thermal,thermal=Object.keys(LIMITS).every(k=>t.peak[k]<=LIMITS[k]),reserve=t.soc>=.2,win=s.success&&thermal&&reserve&&!t.warning.length;
  $("debrief-title").textContent=win?"Mission accomplished.":s.success?"You landed. Now improve the design.":s.reason;
  $("debrief-metrics").innerHTML=metric("Energy used",fmt(t.wh,2)+" Wh")+metric("Charge remaining",fmt(t.soc*100,0)+"%")+metric("Energy per distance",fmt(t.wh/Math.max(.001,s.dist/1000),2)+" Wh/km")+metric("Flight time",fmt(t.time,0)+" s");
  const obj=[["Complete the course and land",s.success],["Retain at least 20% charge",reserve],...Object.keys(LIMITS).map(k=>["Keep "+k+" peak at or below 60°C ("+fmt(t.peak[k])+"°C)",t.peak[k]<=LIMITS[k]])];
+ obj.push(["Stay within example electrical ratings",!t.warning.length]);
  $("debrief-objectives").innerHTML=obj.map(([n,ok])=>'<div><b class="'+(ok?"met":"missed")+'">'+(ok?"✓":"—")+'</b>'+n+'</div>').join("");
  const advice=[];
  if(!s.success)advice.push("Use the gate direction and altitude hints; align with the runway before descending.");
  if(!reserve)advice.push("Try more battery capacity, a more efficient configuration, or less throttle.");
  if(!thermal)advice.push("Reduce propulsion load, select lower-loss components, or improve exposed-component cooling.");
  if(!advice.length)advice.push("Try again with a lower-energy route and compare Wh/km among successful missions.");
+ if(t.warning.length)advice.push("Electrical limits were exceeded; compare the measured-in-simulation peak currents with the example component ratings below.");
  $("debrief-advice").textContent=advice.join(" ");
+ const details=[["Course",s.reason+"; "+s.gate+" of 3 checkpoints cleared."],["Battery",fmt(t.soc*100,1)+"% remaining; peak pack current "+fmt(s.peakCurrent||0)+" A versus "+BATTERIES[c.battery].max+" A example rating. Internal resistance converts current into I²R heat."],["Motor","Peak motor current "+fmt(s.peakMotorCurrent||0)+" A versus "+MOTORS[c.motor].max+" A; motor loss energy "+fmt(s.lossWh?.motor||0,2)+" Wh."],["ESC","Example efficiency "+fmt(ESCS[c.esc].eta*100,0)+"%; heat loss "+fmt(s.lossWh?.esc||0,2)+" Wh."],...["motor","esc","battery"].map(k=>[k+" temperature",fmt(t.peak[k])+"°C peak"+(s.firstLimit?.[k]!==undefined?"; crossed 60°C at "+fmt(s.firstLimit[k],1)+" s. Heat input exceeded removal.":"; within the example limit.")])];
+ $("debrief-diagnosis").innerHTML="<h3>What happened, and why?</h3>"+details.map(([k,v])=>"<div><strong>"+k+"</strong><p>"+v+"</p></div>").join("");
+ const ref=mission(c,.50).state;const variants=[["Smaller 15 × 8 propeller",{prop:0}],["Lower-KV motor",{motor:0}],["5 Ah battery",{battery:2}],["99% efficient ESC",{esc:2}],["More exposed-component cooling",{cooling:1.5}]];
+ $("debrief-changes").innerHTML="<h3>Which change should you try?</h3><p>One-at-a-time comparisons on the same prescribed bench profile, not a replay of your flown route. Lower peaks and energy use may trade off against thrust.</p>"+variants.filter(([,change])=>Object.entries(change).some(([k,v])=>c[k]!==v)).map(([label,change])=>{const next={...c,...change},a=mission(next,.50).state;const oldTh=point(c,.5,24).thrust,newTh=point(next,.5,24).thrust;return "<div class=\"comparison-row\"><span>"+label+"</span><strong>"+fmt(a.peak.motor-ref.peak.motor)+"°C motor · "+fmt(a.peak.esc-ref.peak.esc)+"°C ESC · "+fmt((a.soc-ref.soc)*100)+" pp reserve · "+fmt(newTh-oldTh)+" N cruise thrust</strong></div>";}).join("");
  lineChart("flight-temp-chart","Temperatures during your flight","Time (s)","°C",["motor","esc","battery"].map(k=>({name:k,color:C[k],values:s.samples.map(p=>[p.time,p[k]])})),{minY:Math.min(c.ambient,20),limit:60});
  $("flight-debrief").hidden=false;
 }
 flight=mountFlight($("flight-canvas"),{getConfig:()=>({...config}),onUpdate:onFlightUpdate,onFinish:onFlightFinish});
-function resetFlight(){flight.reset();$("flight-debrief").hidden=true;$("flight-throttle").value=60;$("flight-throttle-value").textContent="60%";flight.setThrottle(.6);}
+function resetFlight(){flight.reset();$("flight-cooling").value=Math.round(config.cooling*100);$("flight-cooling-value").textContent=Math.round(config.cooling*100)+"%";flight.setCooling(config.cooling);$("flight-debrief").hidden=true;$("flight-throttle").value=60;$("flight-throttle-value").textContent="60%";flight.setThrottle(.6);}
+function setMode(mode){flightMode=mode;flight.setMode(mode);$("mode-auto").setAttribute("aria-pressed",String(mode==="auto"));$("mode-manual").setAttribute("aria-pressed",String(mode==="manual"));$("auto-controls").hidden=mode!=="auto";$("manual-controls").hidden=mode!=="manual";}
+$("mode-auto").addEventListener("click",()=>setMode("auto"));$("mode-manual").addEventListener("click",()=>setMode("manual"));
+$("target-speed").addEventListener("input",()=>{const n=Number($("target-speed").value);$("target-speed-value").textContent=n+" m/s";flight.setTarget(n);});
+$("climb-rate").addEventListener("input",()=>{const n=Number($("climb-rate").value);$("climb-value").textContent=n<90?"Gentle":n>110?"Aggressive":"Normal";flight.setClimb(n/100);});
+$("flight-cooling").addEventListener("input",()=>{const n=Number($("flight-cooling").value);$("flight-cooling-value").textContent=n+"%";flight.setCooling(n/100);});
+function loadStarter(){config={...STARTER};cruise=.50;step=0;markDirty();renderBuild();resetFlight();setMode("auto");}
+$("load-starter").addEventListener("click",loadStarter);$("fly-starter").addEventListener("click",loadStarter);
 $("flight-start").addEventListener("click",()=>{if(flight.getState().done)resetFlight();flight.toggle();});
 $("flight-reset").addEventListener("click",resetFlight);$("fly-again").addEventListener("click",()=>{resetFlight();$("flight-canvas").scrollIntoView({behavior:"smooth"});});
 $("flight-throttle").addEventListener("input",()=>{const n=Number($("flight-throttle").value);$("flight-throttle-value").textContent=n+"%";flight.setThrottle(n/100);});
-document.addEventListener("lab:route",e=>{if(e.detail==="build")renderBuild();if(e.detail==="inspect")inspector.render();if(e.detail==="fly")requestAnimationFrame(flight.show);else flight.pause();});
-renderBuild();resetFlight();
+document.addEventListener("lab:route",e=>{if(e.detail==="build")renderBuild();if(e.detail==="inspect"){inspectionView(true);inspector.reset();}if(e.detail==="fly")requestAnimationFrame(flight.show);else flight.pause();});
+renderBuild();resetFlight();setMode("auto");inspectionView(true);

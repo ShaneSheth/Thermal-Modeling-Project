@@ -11,7 +11,7 @@ function route(){
     if(a.dataset.route===current)a.setAttribute("aria-current","page");
     else a.removeAttribute("aria-current");
   });
-  document.title=({home:"Propulsion Lab — How aircraft move",thrust:"Thrust — Propulsion Lab",inspect:"Inside the aircraft — Propulsion Lab",heat:"Heat — Propulsion Lab",build:"Design workshop — Propulsion Lab",fly:"Flight test — Propulsion Lab"})[current];
+  document.title=({home:"Aircraft Propulsion Workshop and Simulator — How aircraft move",thrust:"Thrust — Aircraft Propulsion Workshop and Simulator",inspect:"Inside the aircraft — Aircraft Propulsion Workshop and Simulator",heat:"Heat — Aircraft Propulsion Workshop and Simulator",build:"Design workshop — Aircraft Propulsion Workshop and Simulator",fly:"Flight test — Aircraft Propulsion Workshop and Simulator"})[current];
   if(current==="thrust")renderThrust();
   if(current==="heat")renderHeat();
   window.scrollTo({top:0,behavior:"auto"});

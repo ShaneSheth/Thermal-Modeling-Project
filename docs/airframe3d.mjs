@@ -57,10 +57,8 @@ function rotor(angle=0,r=.2159){
  return [-1,1].map(s=>({v:blade(s).map(([x,y,z])=>[x,y*Math.cos(angle)-z*Math.sin(angle),y*Math.sin(angle)+z*Math.cos(angle)]),c:palette.propeller,part:"propeller",alpha:1}));
 }
 export function airplaneFaces({angle=0,diameter=.4318,transparent=false,selected="",transform=v=>v}={}){
- const parts=baseMesh.filter(f=>f.part!=="shell"||!transparent);
- const shells=transparent?baseMesh.filter(f=>f.part==="shell").map(f=>({...f,alpha:.12})):[];
- const visible=parts.filter(f=>transparent||!["battery","esc","wires"].includes(f.part)||f.part==="esc");
- return [...visible,...shells,...rotor(angle,diameter/2)].map(f=>({...f,v:f.v.map(transform),c:selected&&f.part===selected?"#e9a44c":f.c}));
+ const visible=baseMesh.filter(f=>transparent||!["battery","wires"].includes(f.part));
+ return [...visible,...rotor(angle,diameter/2)].map(f=>{const structure=f.part==="shell"||!f.part;return {...f,v:f.v.map(transform),alpha:transparent&&structure?(f.part==="shell"?.24:.30):1,c:selected&&f.part===selected?"#e9a44c":transparent&&structure?"#b4c5aa":f.c};});
 }
 function camera(eye,target,width,height,fov=47){
  const f=unit(sub(target,eye)),r=unit(cross([0,0,1],f)),u=cross(f,r),focal=height/2/Math.tan(fov*rad/2);
@@ -73,19 +71,21 @@ function drawFaces(ctx,project,faces,outline=true){
  const list=[];
  for(const f of faces){const points=f.v.map(project);if(points.some(p=>!p))continue;list.push({...f,points,depth:points.reduce((sum,p)=>sum+p[2],0)/points.length});}
  list.sort((a,b)=>b.depth-a.depth);
- for(const f of list)polygon(ctx,f.points,f.c,f.alpha,outline&&f.alpha>.5?"#66715e55":null);
+ for(const f of list)polygon(ctx,f.points,f.c,f.alpha,outline?(f.alpha<.5?"#637b61bb":"#66715e55"):null);
  return list;
 }
 function fit(canvas){const w=Math.max(320,canvas.clientWidth||canvas.width),h=Math.max(210,canvas.clientHeight||canvas.height),d=Math.min(2,window.devicePixelRatio||1);if(canvas.width!==Math.round(w*d)||canvas.height!==Math.round(h*d)){canvas.width=Math.round(w*d);canvas.height=Math.round(h*d);}const ctx=canvas.getContext("2d");ctx.setTransform(d,0,0,d,0,0);return {ctx,w,h};}
 const inside=(p,verts)=>{let result=false;for(let i=0,j=verts.length-1;i<verts.length;j=i++){const a=verts[i],b=verts[j];if((a[1]>p[1])!==(b[1]>p[1])&&p[0]<(b[0]-a[0])*(p[1]-a[1])/(b[1]-a[1])+a[0])result=!result;}return result;};
 export function orbitViewer(canvas,{select=()=>{},getPart=()=>"",isTransparent=()=>true,diameter=()=>.4318}={}){
- let yaw=-.85,pitch=.55,hit=[],start=null,changed=true;
+ let yaw=-.85,pitch=.55,hit=[],start=null,center=[.59,0,.02],distance=3.15,anim=0;
+ const poses={battery:[[.379,0,-.012],1.04,-1.15,.46],esc:[[.25,0,-.065],.86,-1.32,-.12],motor:[[.07,0,0],.74,-2.2,.34],wires:[[.21,0,-.015],.93,-1.55,.38],propeller:[[.005,0,0],1.24,-2.7,.18]};
+ function moveTo(part){const dest=poses[part]||[[.59,0,.02],3.15,-.85,.55],from=[center.slice(),distance,yaw,pitch];const version=++anim;const began=performance.now();const reduce=window.matchMedia("(prefers-reduced-motion: reduce)").matches;function tick(now){if(version!==anim)return;const t=reduce?1:Math.min(1,(now-began)/650),k=t*t*(3-2*t);center=from[0].map((v,i)=>v+(dest[0][i]-v)*k);distance=from[1]+(dest[1]-from[1])*k;yaw=from[2]+(dest[2]-from[2])*k;pitch=from[3]+(dest[3]-from[3])*k;render();if(t<1)requestAnimationFrame(tick);}requestAnimationFrame(tick);}
  function render(){
   if(!canvas.isConnected||canvas.offsetWidth===0)return;
   const {ctx,w,h}=fit(canvas);
   ctx.clearRect(0,0,w,h);ctx.fillStyle="#e7ebdc";ctx.fillRect(0,0,w,h);
-  const eye=[.59+3.15*Math.cos(pitch)*Math.cos(yaw),3.15*Math.cos(pitch)*Math.sin(yaw),.03+3.15*Math.sin(pitch)];
-  const p=camera(eye,[.59,0,.02],w,h,36);
+  const eye=plus(center,[distance*Math.cos(pitch)*Math.cos(yaw),distance*Math.cos(pitch)*Math.sin(yaw),distance*Math.sin(pitch)]);
+  const p=camera(eye,center,w,h,36);
   const grid=[];for(let i=-3;i<=3;i++)for(let j=-3;j<=3;j++)grid.push({v:[[i*.35,j*.35,-.26],[(i+1)*.35,j*.35,-.26],[(i+1)*.35,(j+1)*.35,-.26],[i*.35,(j+1)*.35,-.26]],c:(i+j)%2?"#dce2d0":"#e1e6d5",alpha:1});
   drawFaces(ctx,p,grid,false);
   hit=drawFaces(ctx,p,airplaneFaces({transparent:isTransparent(),selected:getPart(),diameter:diameter()}));
@@ -93,11 +93,11 @@ export function orbitViewer(canvas,{select=()=>{},getPart=()=>"",isTransparent=(
  }
  const ro=new ResizeObserver(render);ro.observe(canvas);
  canvas.addEventListener("pointerdown",e=>{start={x:e.clientX,y:e.clientY,moved:false};canvas.setPointerCapture(e.pointerId);});
- canvas.addEventListener("pointermove",e=>{if(!start)return;const dx=e.clientX-start.x,dy=e.clientY-start.y;if(Math.abs(dx)+Math.abs(dy)>2)start.moved=true;yaw+=dx*.009;pitch=Math.max(-.22,Math.min(1.37,pitch+dy*.009));start.x=e.clientX;start.y=e.clientY;render();});
+ canvas.addEventListener("pointermove",e=>{if(!start)return;anim++;const dx=e.clientX-start.x,dy=e.clientY-start.y;if(Math.abs(dx)+Math.abs(dy)>2)start.moved=true;yaw+=dx*.009;pitch=Math.max(-.22,Math.min(1.37,pitch+dy*.009));start.x=e.clientX;start.y=e.clientY;render();});
  canvas.addEventListener("pointerup",e=>{if(start&&!start.moved){const rect=canvas.getBoundingClientRect(),q=[e.clientX-rect.left,e.clientY-rect.top];const f=hit.slice().reverse().find(f=>f.part&&f.part!=="shell"&&inside(q,f.points));if(f)select(f.part);}start=null;render();});
  canvas.addEventListener("pointercancel",()=>{start=null;});
  canvas.addEventListener("keydown",e=>{if(!["ArrowLeft","ArrowRight","ArrowUp","ArrowDown"].includes(e.key))return;e.preventDefault();yaw+=(e.key==="ArrowLeft"?-.16:e.key==="ArrowRight"?.16:0);pitch=Math.max(-.22,Math.min(1.37,pitch+(e.key==="ArrowUp"?.13:e.key==="ArrowDown"?-.13:0)));render();});
- return {render,reset(){yaw=-.85;pitch=.55;render();}};
+ return {render,focus:moveTo,reset(){moveTo("");}};
 }
 export const GATES=[{x:240,y:0,z:24,r:23},{x:470,y:64,z:34,r:27},{x:700,y:0,z:23,r:27}];
 export const runway={start:820,end:1080,half:31};
@@ -126,7 +126,7 @@ export function renderFlight(canvas,s,diameter=.4318){
  for(const {base,top} of trees){const r=Math.max(2,Math.min(19,Math.abs(base[1]-top[1])*.42));ctx.strokeStyle="#6e765a";ctx.lineWidth=Math.max(1,r*.18);ctx.beginPath();ctx.moveTo(base[0],base[1]);ctx.lineTo(top[0],top[1]);ctx.stroke();ctx.fillStyle="#627d5b";ctx.beginPath();ctx.ellipse(top[0],top[1]+r*.3,r*.75,r,0,0,2*Math.PI);ctx.fill();}
  GATES.forEach((g,i)=>{if(i<s.gate)return;const pts=Array.from({length:49},(_,k)=>p([g.x,g.y+g.r*Math.cos(k*2*Math.PI/48),g.z+g.r*Math.sin(k*2*Math.PI/48)]));if(pts.some(x=>!x))return;ctx.strokeStyle=i===s.gate?"#db8541":"#f7dfaa";ctx.lineWidth=i===s.gate?4:2;ctx.beginPath();pts.forEach((q,k)=>k?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1]));ctx.stroke();const q=p([g.x,g.y,g.z+g.r+6]);if(q){ctx.font="bold 13px system-ui";ctx.textAlign="center";ctx.fillStyle="#374b36";ctx.fillText("CHECKPOINT "+(i+1),q[0],q[1]);ctx.textAlign="left";}});
  // Use the same dimensioned aircraft mesh, with bank/pitch applied.
- const pitch=s.pitch||0,bank=s.bank||0;
+ const pitch=s.pitch||0,bank=-(s.bank||0); // positive right turn lowers right wing
  const transform=([x,y,z])=>{
    x-=.48;const yy=y*Math.cos(bank)-z*Math.sin(bank),zz=y*Math.sin(bank)+z*Math.cos(bank),aft=x*Math.cos(pitch)+zz*Math.sin(pitch),up=zz*Math.cos(pitch)-x*Math.sin(pitch);
    return plus(pos,plus(mul(forward,-aft),plus(mul(right,yy),[0,0,up])));

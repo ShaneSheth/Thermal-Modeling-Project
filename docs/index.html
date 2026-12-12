@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#f7f4eb">
-<meta name="description" content="An interactive aircraft propulsion learning experience from USC AeroDesign. Explore thrust, inspect an electric aircraft, and discover why its components get hot.">
-<title>Propulsion Lab — How aircraft move</title>
+<meta name="description" content="A guided aircraft propulsion workshop and interactive flight simulator. Design, test and improve an electric aircraft.">
+<title>Aircraft Propulsion Workshop and Simulator</title>
 <link rel="stylesheet" href="./studio.css">
 <script type="module" src="./studio.js"></script>
 <script type="module" src="./workshop.mjs"></script>
@@ -60,26 +60,26 @@
 </svg>
 
 <header class="masthead">
- <a class="brand" href="#home" aria-label="Propulsion Lab home"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="18" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M20 7L23 17L34 20L23 23L20 33L17 23L6 20L17 17Z" fill="currentColor"/><circle cx="20" cy="20" r="3" fill="#f7f4eb"/></svg></span><span>Propulsion<span class="brand-accent">Lab</span><small>USC AERODESIGN · LEARNING STUDIO</small></span></a>
+ <a class="brand" href="#home" aria-label="Aircraft Propulsion Workshop and Simulator home"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="18" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M20 7L23 17L34 20L23 23L20 33L17 23L6 20L17 17Z" fill="currentColor"/><circle cx="20" cy="20" r="3" fill="#f7f4eb"/></svg></span><span>Aircraft Propulsion<small>WORKSHOP AND SIMULATOR</small></span></a>
  <nav class="chapter-nav" aria-label="Lessons">
   <a href="#home" data-route="home" aria-current="page">Welcome</a>
   <a href="#thrust" data-route="thrust"><span>01</span> Thrust</a>
   <a href="#inspect" data-route="inspect"><span>02</span> Inside</a>
   <a href="#heat" data-route="heat"><span>03</span> Heat</a>
-  <a href="#build" data-route="build"><span>04</span> Build</a>
+  <a href="#build" data-route="build"><span>04</span> Sandbox</a>
   <a href="#fly" data-route="fly"><span>05</span> Fly</a>
  </nav>
- <div class="edition">EXPERIENCE / 01</div>
+ 
 </header>
 <main id="main" tabindex="-1">
 <section id="home" class="screen home-screen" data-screen="home">
  <div class="home-hero">
   <div class="hero-copy">
-   <p class="eyebrow"><span class="dot"></span> A HANDS-ON AIRCRAFT WORKSHOP</p>
+   <p class="eyebrow"><span class="dot"></span> AIRCRAFT PROPULSION WORKSHOP AND SIMULATOR</p>
    <h1>What makes<br>an airplane<br><em>move?</em></h1>
    <p class="intro">An electric airplane turns energy into motion. Explore the parts inside, discover how thrust works, and find out why flying makes things hot.</p>
    <a class="primary" href="#thrust">Start exploring <span aria-hidden="true">↗</span></a>
-   <p class="small-note">No engineering experience needed. Explore the basics, build your own power system, then fly it.</p>
+   <p class="small-note">Your challenge: improve a starter aircraft so it completes its mission with enough battery charge and without overheating. No engineering experience needed.</p>
   </div>
   <figure class="hero-visual">
    <div class="hero-visual-label"><span>FIELD GUIDE</span><span>01 / ELECTRIC AIRCRAFT</span></div>
@@ -150,9 +150,9 @@
  <div class="lesson-layout">
   <figure class="lab-figure inspection-figure">
    <div class="figure-top"><span>PROPULSION CUTAWAY</span><button id="shell-toggle" class="small-toggle" aria-pressed="true">Shell: transparent</button></div>
-   <div class="aircraft-view-controls inspection-views"><button id="view-flat" class="small-toggle" aria-pressed="true">Side cutaway</button><button id="view-orbit" class="small-toggle" aria-pressed="false">Rotate in 3D</button></div>
-   <canvas id="inspection-canvas" class="orbit-canvas" tabindex="0" aria-label="3D aircraft inspection. Drag or use arrow keys to rotate. Choose components using the buttons beside this view." hidden></canvas>
-   <svg id="inspection-svg" viewBox="0 0 740 430" role="group" aria-label="Interactive side-view schematic with selectable battery, controller, motor, wires and propeller">
+   <div class="aircraft-view-controls inspection-views"><button id="view-flat" class="small-toggle" aria-pressed="false">Side cutaway</button><button id="view-orbit" class="small-toggle" aria-pressed="true">Rotate in 3D</button><button id="view-overview" class="small-toggle">Full aircraft</button></div>
+   <canvas id="inspection-canvas" class="orbit-canvas" tabindex="0" aria-label="3D aircraft inspection. Drag or use arrow keys to rotate. Choose components using the buttons beside this view."></canvas>
+   <svg id="inspection-svg" hidden viewBox="0 0 740 430" role="group" aria-label="Interactive side-view schematic with selectable battery, controller, motor, wires and propeller">
     <g fill="none" stroke="#cbd1bd" stroke-width="1"><path d="M40 100H700M40 180H700M40 260H700M40 340H700"/><path d="M100 65V375M220 65V375M340 65V375M460 65V375M580 65V375"/></g>
     <polygon points="530.2,205.95 571.05,94.15 614.05,94.15 633.4,205.95" fill="#e0e4d1" stroke="#84937d" stroke-width="1.4" stroke-linejoin="round" /><polygon points="600.72,94.15 614.05,94.15 633.4,205.95 622.65,205.95" fill="#b65c3c" stroke="#99553c" stroke-width="0.8" stroke-linejoin="round" /><polygon points="530.2,201.22 616.2,201.22 616.2,210.25 530.2,210.25" fill="#dce1cc" stroke="#85937d" stroke-width="1" stroke-linejoin="round" /><path d="M289 249L298 308L289 318" fill="none" stroke="#6d796a" stroke-width="3.5" stroke-linecap="round"/><circle cx="289" cy="318" r="12" fill="#424c40" stroke="#788372" stroke-width="1.3"/><circle cx="289" cy="318" r="5" fill="#c3c8b3"/><path d="M593 220L599 246" stroke="#6d796a" stroke-width="2"/><circle cx="599" cy="248" r="5.5" fill="#424c40"/>
     <polygon points="171.15,207.67 190.5,195.2 229.2,188.75 328.1,188.75 388.3,191.33 465.7,199.07 551.7,203.8 620.5,205.52 633.4,208.53 633.4,216.7 620.5,218.42 551.7,223.58 465.7,231.75 388.3,242.93 328.1,253.25 229.2,253.25 190.5,246.8 171.15,234.33" fill="#dce3ce" fill-opacity=".16" stroke="#899a80" stroke-width="1.4" stroke-linejoin="round"/>
@@ -228,8 +228,9 @@
 </section>
 <section id="build" class="screen lesson" data-screen="build" hidden>
  <div class="lesson-top"><p class="eyebrow"><span class="dot"></span> 04 / DESIGN WORKSHOP</p><span class="progress-note">LESSON 4 OF 5</span></div>
- <h1>Build your airplane's power system.</h1>
+ <h1>Engineering Sandbox: <em>Propulsion Workshop</em></h1>
  <p class="lesson-deck">Choose one part at a time. Each choice changes how the other parts work. Then test the entire system together before flying.</p>
+ <div class="starter-brief"><div><p class="eyebrow">01 · YOUR STARTER DESIGN</p><h2>Fly the baseline before improving it.</h2><p id="starter-description"></p><p class="small-note">Your first experiment: fly this configuration on autopilot, inspect the debrief, then change one part at a time. You can also test it on the bench.</p></div><div class="build-actions"><button class="small-toggle" id="load-starter">Reset to starter</button><a class="primary" id="fly-starter" href="#fly">Fly the starter →</a></div></div>
  <div class="build-progress" id="build-progress" aria-label="Design steps"></div>
  <div class="lesson-layout">
   <figure class="lab-figure">
@@ -255,7 +256,7 @@
  <div id="bench-results" class="bench-results" hidden>
   <p class="eyebrow"><span class="dot"></span> TEST BENCH · PRESCRIBED FLIGHT PROFILE</p><h2>Will your design last the flight?</h2>
   <p class="lesson-deck">This test assumes a 202-second example flight with fixed speeds during takeoff, climb, cruise, and approach. It predicts energy and temperature, not whether thrust is sufficient to fly that profile.</p>
-  <div id="bench-summary" class="bench-summary"></div><div id="bench-advice" class="insight" aria-live="polite"></div>
+  <div id="bench-summary" class="bench-summary"></div><div id="bench-advice" class="insight" aria-live="polite"></div><div id="baseline-comparison" class="comparison-sheet"></div>
   <div class="bench-panels">
    <details open><summary>How much energy does each phase use?</summary><div id="phase-chart"></div><p id="energy-explanation" class="chart-note"></p></details>
    <details open><summary>Which component gets hottest?</summary><div id="thermal-chart"></div><p class="chart-note">Component-average temperatures; the dashed line is a classroom 60°C limit. The motor and ESC cool with airflow; the internal battery uses a fixed cooling coefficient.</p></details>
@@ -271,7 +272,7 @@
 <section id="fly" class="screen lesson" data-screen="fly" hidden>
  <div class="lesson-top"><p class="eyebrow"><span class="dot"></span> 05 / FLIGHT TEST</p><span class="progress-note">LESSON 5 OF 5</span></div>
  <h1>Fly what you built.</h1>
- <p class="lesson-deck">Take off, pass three checkpoint rings, and land on the second runway. Fly smoothly to keep energy in reserve and temperatures below the example limits.</p>
+ <p class="lesson-deck">Let autopilot fly the route while you manage the propulsion system. Change cruise speed, climb aggressiveness and cooling; watch the energy and temperature consequences in real time. Manual flying is optional.</p>
  <div class="flight-layout">
   <figure class="lab-figure flight-figure">
    <div class="figure-top"><span id="flight-stage">READY ON RUNWAY</span><span id="flight-checkpoints">0 / 3 checkpoints</span></div>
@@ -285,18 +286,19 @@
    <p class="eyebrow">YOUR MISSION</p><h2>Make it back safely.</h2>
    <p id="flight-hardware" class="small-note"></p>
    <p id="flight-hint" class="insight" aria-live="polite">Press Start. Increase throttle to take off, then use climb and turn controls to reach the rings.</p>
-   <label class="control-label" for="flight-throttle"><span>Throttle</span><output id="flight-throttle-value">60%</output></label><input id="flight-throttle" type="range" min="0" max="100" step="5" value="60">
+   <div class="mode-switch" aria-label="Flight control mode"><button id="mode-auto" aria-pressed="true">Autopilot</button><button id="mode-manual" aria-pressed="false">Manual flight</button></div><div id="auto-controls"><label class="control-label" for="target-speed"><span>Cruise speed target</span><output id="target-speed-value">24 m/s</output></label><input id="target-speed" type="range" min="18" max="30" value="24" step="1"><label class="control-label" for="climb-rate"><span>Climb aggressiveness</span><output id="climb-value">Normal</output></label><input id="climb-rate" type="range" min="60" max="140" value="100" step="10"><p class="small-note">Autopilot adjusts throttle and follows the course. It may miss a target if your design cannot supply enough thrust.</p></div><label class="control-label" for="flight-cooling"><span>Cooling airflow factor</span><output id="flight-cooling-value">60%</output></label><input id="flight-cooling" type="range" min="50" max="150" step="10" value="60"><p class="small-note">Changes modeled convection over motor and ESC, not aircraft drag.</p><div id="manual-controls" hidden><label class="control-label" for="flight-throttle"><span>Throttle</span><output id="flight-throttle-value">60%</output></label><input id="flight-throttle" type="range" min="0" max="100" step="5" value="60">
    <div class="flight-pad"><button data-flight-key="up">↑ Climb</button><div><button data-flight-key="left">← Left</button><button data-flight-key="right">Right →</button></div><button data-flight-key="down">↓ Descend</button></div>
-   <p class="small-note">Hold arrow keys or the buttons to steer. W/S also climb/descend; A/D turn. Release to level out. Use the throttle slider to manage energy.</p>
+   <p class="small-note">Hold arrow keys or the buttons to steer. W/S also climb/descend; A/D turn. Release to level out. Use the throttle slider to manage energy.</p></div>
    <div class="build-actions"><button id="flight-start" class="primary">Start flight</button><button id="flight-reset" class="small-toggle">Reset</button></div>
    <details class="technical"><summary>Mission objectives and controls</summary><p>Pass three rings in order. Then descend onto the landing runway below 16 m/s. Reserve at least 20% charge; keep the motor, ESC and battery at or below the illustrative 60°C limit. A lower energy-per-distance value is better among completed flights. Flight is a simplified point-mass game; no full lift, stability, wind, or structural model.</p></details>
   </div>
  </div>
- <section id="flight-debrief" class="bench-results" hidden><p class="eyebrow"><span class="dot"></span> POST-FLIGHT DEBRIEF</p><h2 id="debrief-title"></h2><div id="debrief-metrics" class="bench-summary"></div><div id="debrief-objectives" class="objectives"></div><p id="debrief-advice" class="insight"></p><div id="flight-temp-chart"></div><div class="build-actions"><a class="primary" href="#build">Improve your design →</a><button id="fly-again" class="small-toggle">Fly again</button></div></section>
+ <div class="flight-analysis"><section class="telemetry-sheet"><p class="eyebrow">LIVE PROPULSION TELEMETRY</p><div id="flight-telemetry"></div></section><section class="telemetry-sheet"><p class="eyebrow">MISSION TARGETS</p><div id="flight-targets"></div><p class="small-note">Temperatures and electrical ratings are classroom limits, not verified hardware specifications.</p></section></div>
+ <section id="flight-debrief" class="bench-results" hidden><p class="eyebrow"><span class="dot"></span> POST-FLIGHT DEBRIEF</p><h2 id="debrief-title"></h2><div id="debrief-metrics" class="bench-summary"></div><div id="debrief-objectives" class="objectives"></div><p id="debrief-advice" class="insight"></p><div id="debrief-diagnosis" class="diagnosis"></div><div id="debrief-changes" class="comparison-sheet"></div><div id="flight-temp-chart"></div><div class="build-actions"><a class="primary" href="#build">Improve your design →</a><button id="fly-again" class="small-toggle">Fly again</button></div></section>
  <div class="lesson-footer"><a href="#build" class="back-link">← Workshop</a><p><strong>Takeaway:</strong> Flight decisions and component choices both affect energy and heat.</p><a class="primary" href="#home">Start exploring again ↺</a></div>
 </section>
 </main>
-<footer class="site-footer"><span>USC AeroDesign · Aircraft Propulsion Lab</span><span>Interactive educational examples · Not validated hardware ratings</span><a href="https://github.com/ShaneSheth/Thermal-Modeling-Project">Project source ↗</a></footer>
+<footer class="site-footer"><span>Aircraft Propulsion Workshop and Simulator</span><a href="https://github.com/ShaneSheth/Thermal-Modeling-Project">Project source ↗</a></footer>
 <noscript><p class="noscript">This learning experience requires JavaScript for its interactive demonstrations.</p></noscript>
 </body>
 </html>

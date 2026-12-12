@@ -37,6 +37,8 @@ try{
  await page.screenshot({path:"web-preview/02-thrust.png",fullPage:true});
  await page.getByRole("link",{name:"Find where that energy comes from"}).click();
  await page.locator("#inspect").waitFor({state:"visible"});
+ await page.locator("#inspection-canvas").waitFor({state:"visible"});
+ await page.locator("#view-flat").click();
  await page.locator('[data-part="motor"] .hit').click();
  assert.equal(await page.locator("#part-title").innerText(),"The motor");
  await page.locator('[data-select-part="wires"]').click();
@@ -59,6 +61,8 @@ try{
  await page.locator("#inspect").waitFor({state:"visible"});
  assert.match(await page.locator("#inspection-count").innerText(),/5 of 5/);
  await page.locator("#view-orbit").click();
+ await page.locator('[data-select-part="motor"]').click();
+ await page.locator("#view-overview").click();
  await page.locator("#inspection-canvas").waitFor({state:"visible"});
  await page.screenshot({path:"web-preview/03b-orbit.png",fullPage:true});
  await page.locator("#inspection-canvas").focus();
@@ -82,6 +86,11 @@ try{
  await page.locator("#bench-results a[href='#fly']").click();
  await page.locator("#fly").waitFor({state:"visible"});
  assert.match(await page.locator("#flight-hardware").innerText(),/8S · 5 Ah/);
+ assert.equal(await page.locator("#mode-auto").getAttribute("aria-pressed"),"true");
+ await page.locator("#target-speed").fill("26");
+ assert.equal(await page.locator("#target-speed-value").innerText(),"26 m/s");
+ await page.locator("#mode-manual").click();await page.locator("#manual-controls").waitFor({state:"visible"});await page.locator("#mode-auto").click();
+ assert.match(await page.locator("#flight-telemetry").innerText(),/Motor RPM/i);
  await page.locator("#flight-start").click();
  await page.waitForFunction(()=>parseFloat(document.querySelector("#flight-speed").textContent)>0.5);
  await page.locator("#flight-start").click();

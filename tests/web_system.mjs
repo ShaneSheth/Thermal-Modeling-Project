@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import {spawnSync} from "node:child_process";
-import {DEFAULT,point,mission,newState,advance,motorCurve} from "../docs/system.mjs";
-import {startFlight,stepFlight} from "../docs/flight.mjs";
+import {DEFAULT,STARTER,point,mission,newState,advance,motorCurve} from "../docs/system.mjs";
+import {startFlight,stepFlight,autopilot} from "../docs/flight.mjs";
 import {airplaneFaces,GATES,geometry} from "../docs/airframe3d.mjs";
 const rows=[];
 for(const [motor,battery,prop,esc] of [[1,1,1,1],[0,0,0,0],[2,2,2,2]])for(const [th,v,soc] of [[.8,0,1],[.72,24,.7],[.45,17,.4]])rows.push({motor,battery,prop,esc,th,v,soc});
@@ -42,3 +42,9 @@ stepFlight(DEFAULT,flight,{throttle:.2,down:true},.1);
 assert(flight.done&&flight.success,"In-range landing should complete the mission");
 assert(flight.thermal.wh>0);
 console.log("Coupled model: 9 Python operating points, heat and energy balances, cooling and aging, exact wing symmetry, takeoff/steering/checkpoint/landing passed.");
+
+const auto=startFlight(STARTER);for(let i=0;i<12000&&!auto.done;i++)stepFlight(STARTER,auto,autopilot(STARTER,auto,24),.025);
+console.log("Autopilot outcome:",JSON.stringify({success:auto.success,reason:auto.reason,gate:auto.gate,x:auto.x,y:auto.y,alt:auto.alt,speed:auto.speed,peak:auto.thermal.peak,soc:auto.thermal.soc,warnings:auto.thermal.warning}));
+assert(auto.success,"Starter autopilot must complete takeoff, gates and landing");
+assert(auto.lastPoint&&auto.peakCurrent>0);
+const rightTurn=startFlight(DEFAULT);stepFlight(DEFAULT,rightTurn,{throttle:.6,right:true},.1);assert(rightTurn.heading>0&&rightTurn.bank>0);

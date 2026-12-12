@@ -17,6 +17,7 @@ export const PROPS=[
 ];
 export const ESCS=[{name:"Standard ESC",eta:.96,max:60},{name:"Efficient ESC",eta:.98,max:80},{name:"Low-loss ESC",eta:.99,max:100}];
 export const DEFAULT=Object.freeze({motor:1,battery:1,prop:1,esc:1,ambient:25,cooling:1,health:1});
+export const STARTER=Object.freeze({...DEFAULT,esc:0,prop:2,ambient:35,cooling:.6});
 export const LIMITS={motor:60,esc:60,battery:60}; // classroom limits only
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 export function point(config,throttle,speed,soc=1){
