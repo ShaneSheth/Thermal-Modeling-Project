@@ -66,12 +66,12 @@ export function advance(c,s,p,v,dt){
  return s;
 }
 export const PHASES=[
- {name:"Takeoff",seconds:12,speed:14,duty:.95},
- {name:"Climb",seconds:35,speed:20,duty:.85},
- {name:"Cruise",seconds:120,speed:24,duty:.72},
- {name:"Approach",seconds:35,speed:17,duty:.45}
+ {name:"Takeoff",seconds:12,speed:14,duty:.58},
+ {name:"Climb",seconds:35,speed:20,duty:.55},
+ {name:"Cruise",seconds:120,speed:24,duty:.50},
+ {name:"Approach",seconds:35,speed:17,duty:.40}
 ];
-export function mission(c,cruise=.72){
+export function mission(c,cruise=.50){
  const s=newState(c),rows=[{...s,peak:{...s.peak},speed:0,current:0,voltage:BATTERIES[c.battery].cells*4.2}],phases=[];
  for(const ph of PHASES){
   const start=s.wh,th=ph.name==="Cruise"?cruise:ph.duty;let thrust=0;
