@@ -5,7 +5,7 @@ import {selectPart} from "./studio.js";
 const $=id=>document.getElementById(id);
 const fmt=(x,d=1)=>Number(x).toFixed(d);
 const C={motor:"#b65c3c",esc:"#71846b",battery:"#b99b52",ink:"#344b38",grid:"#d0d7c4"};
-let config={...DEFAULT},cruise=.72,step=0,selected="battery",lastResult=null,dirty=true;
+let config={...DEFAULT},cruise=.50,step=0,selected="battery",lastResult=null,dirty=true;
 try{
  const stored=JSON.parse(localStorage.getItem("propulsion-design-v2")||"null");
  if(stored&&["motor","battery","prop","esc"].every((k,i)=>Number.isInteger(stored[k])&&stored[k]>=0&&stored[k]<3)){
@@ -151,7 +151,7 @@ function onFlightFinish(s,c){
  $("flight-debrief").hidden=false;
 }
 flight=mountFlight($("flight-canvas"),{getConfig:()=>({...config}),onUpdate:onFlightUpdate,onFinish:onFlightFinish});
-function resetFlight(){flight.reset();$("flight-debrief").hidden=true;$("flight-throttle").value=100;$("flight-throttle-value").textContent="100%";flight.setThrottle(1);}
+function resetFlight(){flight.reset();$("flight-debrief").hidden=true;$("flight-throttle").value=60;$("flight-throttle-value").textContent="60%";flight.setThrottle(.6);}
 $("flight-start").addEventListener("click",()=>{if(flight.getState().done)resetFlight();flight.toggle();});
 $("flight-reset").addEventListener("click",resetFlight);$("fly-again").addEventListener("click",()=>{resetFlight();$("flight-canvas").scrollIntoView({behavior:"smooth"});});
 $("flight-throttle").addEventListener("input",()=>{const n=Number($("flight-throttle").value);$("flight-throttle-value").textContent=n+"%";flight.setThrottle(n/100);});
