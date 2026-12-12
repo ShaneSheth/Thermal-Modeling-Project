@@ -11,7 +11,7 @@ export function stepFlight(c,s,input,dt){
  s.pitch+=(targetPitch-s.pitch)*Math.min(1,dt*3);
  s.bank+=(turn*.40-s.bank)*Math.min(1,dt*3);
  s.heading+=turn*dt*(s.airborne?.24:.16);
- const drag=.5*1.18*s.speed*s.speed*.55*.085+(s.airborne?0:2.4);
+ const drag=.5*1.18*s.speed*s.speed*.55*(input.approach?.265:.085)+(s.airborne?0:2.4);
  s.speed=clamp(s.speed+dt*(p.thrust-drag-10.5*9.81*Math.sin(s.pitch))/10.5,0,38);
  if(!s.airborne&&s.speed>=13&&climb>0)s.airborne=true;
  if(s.airborne){
@@ -39,7 +39,7 @@ export function stepFlight(c,s,input,dt){
 
 // Route following and closed-loop speed control. The same plant is used in manual mode.
 export function autopilot(c,s,target=24,aggressiveness=1){
- let speedTarget=s.airborne?target:17,climb=0,turn=0;
+ let speedTarget=s.airborne?target:17,climb=0,turn=0,approach=s.airborne&&s.gate===GATES.length;
  if(!s.airborne){climb=s.speed>=13?.72:0;speedTarget=17;}
  else{
   const g=GATES[s.gate];
@@ -52,11 +52,11 @@ export function autopilot(c,s,target=24,aggressiveness=1){
   climb=clamp((altTarget-s.alt)*.16*aggressiveness,-.95,.95);
   if(!g&&s.x>=runway.start&&s.alt<2)climb=-.45;
  }
- const drag=.5*1.18*s.speed*s.speed*.55*.085+(s.airborne?0:2.4);
+ const drag=.5*1.18*s.speed*s.speed*.55*(approach?.265:.085)+(s.airborne?0:2.4);
  const wanted=Math.max(0,drag+10.5*9.81*Math.sin(climb*.15)+10.5*clamp((speedTarget-s.speed)*.65,-2,2.8));
  let lo=0,hi=.88;
  for(let i=0;i<13;i++){const mid=(lo+hi)/2;if(point(c,mid,s.speed,s.thermal.soc).thrust<wanted)lo=mid;else hi=mid;}
- return {throttle:(lo+hi)/2,turn,climb,target:speedTarget};
+ return {throttle:(lo+hi)/2,turn,climb,target:speedTarget,approach};
 }
 
 export function flightHint(s){
