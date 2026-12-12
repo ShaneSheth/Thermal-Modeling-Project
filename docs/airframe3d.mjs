@@ -63,7 +63,7 @@ export function airplaneFaces({angle=0,diameter=.4318,transparent=false,selected
  return [...visible,...shells,...rotor(angle,diameter/2)].map(f=>({...f,v:f.v.map(transform),c:selected&&f.part===selected?"#e9a44c":f.c}));
 }
 function camera(eye,target,width,height,fov=47){
- const f=unit(sub(target,eye)),r=unit(cross(f,[0,0,1])),u=cross(r,f),focal=height/2/Math.tan(fov*rad/2);
+ const f=unit(sub(target,eye)),r=unit(cross([0,0,1],f)),u=cross(f,r),focal=height/2/Math.tan(fov*rad/2);
  return p=>{const d=sub(p,eye),z=dot(d,f);if(z<.08)return null;return [width/2+dot(d,r)*focal/z,height/2-dot(d,u)*focal/z,z];};
 }
 function polygon(ctx,pts,color,alpha=1,stroke=null){
