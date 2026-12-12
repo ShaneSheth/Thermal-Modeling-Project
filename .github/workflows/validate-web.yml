@@ -1,0 +1,38 @@
+name: Validate static learning studio
+on:
+  push:
+    branches: [web-rebuild]
+  workflow_dispatch:
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install numerical reference dependency
+        run: python -m pip install numpy
+      - name: Compare browser physics to existing Python reference
+        run: node tests/web_physics.mjs
+      - name: Install browser test tools
+        run: |
+          npm install --no-save --no-package-lock playwright
+          npx playwright install --with-deps chromium
+      - name: Test all lessons in Chromium
+        run: |
+          python -m http.server 8765 --directory docs > /tmp/studio-server.log 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          for i in $(seq 1 20); do curl --silent --fail http://127.0.0.1:8765/ > /dev/null && break; sleep 1; done
+          node tests/web_ui.mjs
+      - name: Save desktop and mobile screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: learning-studio-previews
+          path: web-preview/
+          if-no-files-found: ignore
