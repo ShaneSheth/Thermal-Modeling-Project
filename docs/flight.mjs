@@ -9,6 +9,8 @@ export function stepFlight(c,s,input,dt){
  const turn=input.turn??((input.right?1:0)-(input.left?1:0)),climb=input.climb??((input.up?1:0)-(input.down?1:0));
  const targetPitch=climb*.15;
  s.pitch+=(targetPitch-s.pitch)*Math.min(1,dt*3);
+ s.commandTarget=input.target??null;
+ const oldAltitude=s.alt;
  s.bank+=(turn*.40-s.bank)*Math.min(1,dt*3);
  s.heading+=turn*dt*(s.airborne?.24:.16);
  const drag=.5*1.18*s.speed*s.speed*.55*(input.approach?.265:.085)+(s.airborne?0:2.4);
@@ -19,6 +21,7 @@ export function stepFlight(c,s,input,dt){
   s.alt+=dt*(s.speed*Math.sin(s.pitch)-sink);
   if(s.alt>90)s.alt=90;
  }
+ s.verticalSpeed=(s.alt-oldAltitude)/Math.max(dt,1e-9);
  const distance=s.speed*dt;s.dist+=distance;s.x+=distance*Math.cos(s.heading);s.y+=distance*Math.sin(s.heading);
  s.rotor=(s.rotor+dt*p.rpm*2*Math.PI/60)% (2*Math.PI);
  advance(c,s.thermal,p,s.speed,dt);
@@ -69,10 +72,11 @@ export function flightHint(s){
  }
  return "All rings cleared. Align with the second runway; reduce throttle and descend below 16 m/s. Land between its ends.";
 }
-export function mountFlight(canvas,{getConfig,onUpdate,onFinish}){
+export function mountFlight(canvas,{getConfig,onUpdate,onFinish,cockpit=null}){
  let c=getConfig(),s=startFlight(c),playing=false,last=0,lastUI=0,keys={up:false,down:false,left:false,right:false},throttle=1,mode="auto",target=24,aggressiveness=1;
  const active=()=>canvas.offsetWidth>0&&!document.hidden;
- const show=()=>{if(active())renderFlight(canvas,s,PROPS[c.prop].d);onUpdate(s,playing);};
+ const draw=()=>{if(!active())return;renderFlight(canvas,s,PROPS[c.prop].d);if(cockpit&&cockpit.offsetWidth>0)renderFlight(cockpit,s,PROPS[c.prop].d,{cockpit:true});};
+ const show=()=>{draw();onUpdate(s,playing);};
  function reset(){playing=false;c={...getConfig()};s=startFlight(c);keys={up:false,down:false,left:false,right:false};show();}
  function toggle(){if(s.done)reset();playing=!playing;last=0;show();if(playing)canvas.focus();}
  function frame(now){
@@ -81,14 +85,14 @@ export function mountFlight(canvas,{getConfig,onUpdate,onFinish}){
    // Modest 1.5x simulation speed, small substeps.
    let remain=dt*1.5;
    while(remain>1e-6&&!s.done){const h=Math.min(.025,remain);stepFlight(c,s,mode==="auto"?autopilot(c,s,target,aggressiveness):{...keys,throttle},h);remain-=h;}
-   renderFlight(canvas,s,PROPS[c.prop].d);
+   draw();
    if(now-lastUI>140||s.done){lastUI=now;onUpdate(s,playing);}
    if(s.done){playing=false;onUpdate(s,false);onFinish(s,c);}
   }
   requestAnimationFrame(frame);
  }
  const keymap={ArrowUp:"up",KeyW:"up",ArrowDown:"down",KeyS:"down",ArrowLeft:"left",KeyA:"left",ArrowRight:"right",KeyD:"right"};
- window.addEventListener("keydown",e=>{if(!active()||!playing||!keymap[e.code]||e.target.matches?.("input,select,textarea"))return;e.preventDefault();keys[keymap[e.code]]=true;});
+ window.addEventListener("keydown",e=>{if(!active()||!playing||mode!=="manual"||!keymap[e.code]||e.target.matches?.("input,select,textarea"))return;e.preventDefault();keys[keymap[e.code]]=true;});
  window.addEventListener("keyup",e=>{if(keymap[e.code])keys[keymap[e.code]]=false;});
  window.addEventListener("blur",()=>{for(const k in keys)keys[k]=false;});
  document.querySelectorAll("[data-flight-key]").forEach(b=>{
@@ -98,5 +102,5 @@ export function mountFlight(canvas,{getConfig,onUpdate,onFinish}){
  });
  new ResizeObserver(()=>{if(active()&&!playing)show();}).observe(canvas);
  requestAnimationFrame(frame);
- return {reset,toggle,show,pause(){playing=false;for(const k in keys)keys[k]=false;show();},setThrottle(n){throttle=clamp(n,0,1);},setMode(n){mode=n;},setTarget(n){target=n;},setClimb(n){aggressiveness=n;},setCooling(n){c.cooling=n;},getState:()=>s};
+ return {reset,toggle,show,pause(){playing=false;for(const k in keys)keys[k]=false;show();},setThrottle(n){throttle=clamp(n,0,1);},setMode(n){mode=n;for(const k in keys)keys[k]=false;},setTarget(n){target=n;},setClimb(n){aggressiveness=n;},setCooling(n){c.cooling=n;},getState:()=>s};
 }

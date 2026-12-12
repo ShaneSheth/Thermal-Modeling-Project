@@ -60,8 +60,8 @@ export function airplaneFaces({angle=0,diameter=.4318,transparent=false,selected
  const visible=baseMesh.filter(f=>transparent||!["battery","wires"].includes(f.part));
  return [...visible,...rotor(angle,diameter/2)].map(f=>{const structure=f.part==="shell"||!f.part;return {...f,v:f.v.map(transform),alpha:transparent&&structure?(f.part==="shell"?.24:.30):1,c:selected&&f.part===selected?"#e9a44c":transparent&&structure?"#b4c5aa":f.c};});
 }
-function camera(eye,target,width,height,fov=47){
- const f=unit(sub(target,eye)),r=unit(cross([0,0,1],f)),u=cross(f,r),focal=height/2/Math.tan(fov*rad/2);
+function camera(eye,target,width,height,fov=47,roll=0){
+ const f=unit(sub(target,eye)),r0=unit(cross([0,0,1],f)),u0=cross(f,r0),r=plus(mul(r0,Math.cos(roll)),mul(u0,-Math.sin(roll))),u=plus(mul(r0,Math.sin(roll)),mul(u0,Math.cos(roll))),focal=height/2/Math.tan(fov*rad/2);
  return p=>{const d=sub(p,eye),z=dot(d,f);if(z<.08)return null;return [width/2+dot(d,r)*focal/z,height/2-dot(d,u)*focal/z,z];};
 }
 function polygon(ctx,pts,color,alpha=1,stroke=null){
@@ -74,7 +74,7 @@ function drawFaces(ctx,project,faces,outline=true){
  for(const f of list)polygon(ctx,f.points,f.c,f.alpha,outline?(f.alpha<.5?"#637b61bb":"#66715e55"):null);
  return list;
 }
-function fit(canvas){const w=Math.max(320,canvas.clientWidth||canvas.width),h=Math.max(210,canvas.clientHeight||canvas.height),d=Math.min(2,window.devicePixelRatio||1);if(canvas.width!==Math.round(w*d)||canvas.height!==Math.round(h*d)){canvas.width=Math.round(w*d);canvas.height=Math.round(h*d);}const ctx=canvas.getContext("2d");ctx.setTransform(d,0,0,d,0,0);return {ctx,w,h};}
+function fit(canvas){const w=Math.max(160,canvas.clientWidth||canvas.width),h=Math.max(120,canvas.clientHeight||canvas.height),d=Math.min(2,window.devicePixelRatio||1);if(canvas.width!==Math.round(w*d)||canvas.height!==Math.round(h*d)){canvas.width=Math.round(w*d);canvas.height=Math.round(h*d);}const ctx=canvas.getContext("2d");ctx.setTransform(d,0,0,d,0,0);return {ctx,w,h};}
 const inside=(p,verts)=>{let result=false;for(let i=0,j=verts.length-1;i<verts.length;j=i++){const a=verts[i],b=verts[j];if((a[1]>p[1])!==(b[1]>p[1])&&p[0]<(b[0]-a[0])*(p[1]-a[1])/(b[1]-a[1])+a[0])result=!result;}return result;};
 export function orbitViewer(canvas,{select=()=>{},getPart=()=>"",isTransparent=()=>true,diameter=()=>.4318}={}){
  let yaw=-.85,pitch=.55,hit=[],start=null,center=[.59,0,.02],distance=3.15,anim=0;
@@ -101,9 +101,11 @@ export function orbitViewer(canvas,{select=()=>{},getPart=()=>"",isTransparent=(
 }
 export const GATES=[{x:240,y:0,z:24,r:23},{x:470,y:64,z:34,r:27},{x:700,y:0,z:23,r:27}];
 export const runway={start:820,end:1080,half:31};
-export function renderFlight(canvas,s,diameter=.4318){
+export function renderFlight(canvas,s,diameter=.4318,{cockpit=false}={}){
  const {ctx,w,h}=fit(canvas),heading=s.heading||0,forward=[Math.cos(heading),Math.sin(heading),0],right=[-Math.sin(heading),Math.cos(heading),0],pos=[s.x,s.y,s.alt+.5];
- const eye=plus(plus(pos,mul(forward,-7.5)),[0,0,3.1]),target=plus(plus(pos,mul(forward,17)),[0,0,-.6]),p=camera(eye,target,w,h,55);
+ const eye=cockpit?plus(plus(pos,mul(forward,.15)),[0,0,.18]):plus(plus(pos,mul(forward,-7.5)),[0,0,3.1]);
+ const target=cockpit?plus(plus(eye,mul(forward,24)),[0,0,24*Math.tan(s.pitch||0)]):plus(plus(pos,mul(forward,17)),[0,0,-.6]);
+ const p=camera(eye,target,w,h,cockpit?70:55,cockpit?(s.bank||0):0);
  const sky=ctx.createLinearGradient(0,0,0,h);sky.addColorStop(0,"#dce6d7");sky.addColorStop(.55,"#eef0db");sky.addColorStop(1,"#9fae86");ctx.fillStyle=sky;ctx.fillRect(0,0,w,h);
  // Horizon ridges in a softly shaded landscape, not flight data.
  ctx.fillStyle="#a5b69a";ctx.beginPath();ctx.moveTo(0,h*.51);
@@ -131,7 +133,16 @@ export function renderFlight(canvas,s,diameter=.4318){
    x-=.48;const yy=y*Math.cos(bank)-z*Math.sin(bank),zz=y*Math.sin(bank)+z*Math.cos(bank),aft=x*Math.cos(pitch)+zz*Math.sin(pitch),up=zz*Math.cos(pitch)-x*Math.sin(pitch);
    return plus(pos,plus(mul(forward,-aft),plus(mul(right,yy),[0,0,up])));
  };
- drawFaces(ctx,p,airplaneFaces({angle:s.rotor||0,diameter,transform}),true);
+ if(!cockpit)drawFaces(ctx,p,airplaneFaces({angle:s.rotor||0,diameter,transform}),true);
+ else{
+  // Fixed canopy framing and aircraft nose. The world moves with the pilot camera.
+  ctx.fillStyle="#424a40";ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(w*.045,0);ctx.lineTo(w*.15,h*.91);ctx.lineTo(w*.10,h);ctx.lineTo(0,h);ctx.closePath();ctx.fill();
+  ctx.beginPath();ctx.moveTo(w,0);ctx.lineTo(w*.955,0);ctx.lineTo(w*.85,h*.91);ctx.lineTo(w*.90,h);ctx.lineTo(w,h);ctx.closePath();ctx.fill();
+  ctx.fillStyle="#e5e3ce";ctx.beginPath();ctx.ellipse(w/2,h*1.12,w*.28,h*.31,0,0,Math.PI*2);ctx.fill();
+  ctx.strokeStyle="#b65c3c";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(w*.46,h*.87);ctx.lineTo(w*.54,h*.87);ctx.stroke();
+  ctx.fillStyle="#39483a";ctx.fillRect(0,h*.95,w,h*.05);
+  ctx.strokeStyle="#f7f5de";ctx.lineWidth=1.8;ctx.beginPath();ctx.moveTo(w*.46,h*.5);ctx.lineTo(w*.49,h*.5);ctx.lineTo(w*.5,h*.52);ctx.lineTo(w*.51,h*.5);ctx.lineTo(w*.54,h*.5);ctx.stroke();
+ }
  // Route pointer is available even if the ring is outside the camera view.
  const g=GATES[s.gate]||{x:(runway.start+runway.end)/2,y:0,z:0},dx=g.x-s.x,dy=g.y-s.y,rel=Math.atan2(dy,dx)-heading;
  const a=Math.atan2(Math.sin(rel),Math.cos(rel));const bx=w/2+Math.max(-w*.38,Math.min(w*.38,a*w*.27));

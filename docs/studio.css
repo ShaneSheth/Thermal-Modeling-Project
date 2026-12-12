@@ -215,3 +215,70 @@ input[type=range]::-moz-range-thumb{width:19px;height:19px;border:3px solid var(
 .mode-switch{display:flex;gap:5px;margin:15px 0}.mode-switch button{flex:1;border:1px solid #b5c0a8;background:#f6f4e9;padding:10px;color:#3f543d;cursor:pointer;border-radius:3px;font:600 13px system-ui}.mode-switch button[aria-pressed=true]{background:#53684e;color:#fffdf7;border-color:#53684e}
 .flight-analysis{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:24px}.telemetry-sheet,.comparison-sheet{border:1px solid #cbd3bf;padding:16px;background:#f7f5eb;min-width:0}.comparison-sheet{margin:18px 0}.comparison-sheet h3,.diagnosis h3{font:400 24px Georgia,serif;margin:0 0 8px}.comparison-sheet p{font-size:12px;color:#60715a}.comparison-row{display:flex;justify-content:space-between;align-items:baseline;gap:12px;border-bottom:1px solid #d9dfce;padding:8px 0;font-size:12px}.comparison-row strong{text-align:right;font-variant-numeric:tabular-nums;max-width:68%;overflow-wrap:anywhere}.comparison-row span{text-transform:capitalize;color:#566a51}.diagnosis{margin:24px 0;display:grid;gap:8px}.diagnosis>div{border-left:2px solid #849879;padding:8px 12px;background:#eef0e3}.diagnosis strong{text-transform:capitalize}.diagnosis p{font-size:13px;margin:4px 0}
 @media(max-width:750px){.starter-brief,.flight-analysis{grid-template-columns:1fr}.starter-brief .build-actions{max-width:none}#build{margin-inline:0;padding:12px}.comparison-row{gap:6px}.comparison-row strong{max-width:60%}}
+
+/* Flight station: no need to scroll past the aircraft to find propulsion data. */
+main:has(#fly:not([hidden])){max-width:1680px;padding-inline:clamp(12px,2.4vw,38px)}
+#fly{padding-top:18px}
+#fly .lesson-top .eyebrow{margin-bottom:8px}
+.flight-heading{display:flex;justify-content:space-between;align-items:center;gap:18px;margin:0 0 9px}
+#fly .flight-heading h1{font-size:clamp(32px,3.35vw,51px);margin:0 0 6px}
+#fly .flight-heading .lesson-deck{font-size:13px;margin:0;max-width:800px}
+.flight-start-actions{display:flex;flex:none;gap:8px;align-items:center}
+.flight-start-actions .primary{padding:11px 15px;white-space:nowrap;border:0}
+.flight-status{display:flex;align-items:center;flex-wrap:wrap;gap:5px 15px;font-size:11px;color:#5c7057;padding:8px 0;border-top:1px solid #d1d8c6}
+#flight-stage{font-weight:750;color:#42563d;letter-spacing:.04em}
+#flight-hardware{margin-left:auto;font-size:10px;color:#62745d}
+#debrief-jump{color:#9b452c;font-weight:700;text-decoration:underline}
+#fly .flight-instruments{grid-template-columns:repeat(6,minmax(0,1fr));position:sticky;top:0;z-index:3;background:#edf0e2;border:1px solid #c4ceba;border-radius:4px;margin:0 0 12px;box-shadow:0 2px 5px #24382c0d}
+#fly .flight-instruments>div{padding:7px 10px;border-right:1px solid #ccd5c1}
+#fly .flight-instruments>div:last-child{border-right:0}
+#fly .flight-instruments strong{font-size:clamp(14px,1.5vw,20px);font-variant-numeric:tabular-nums}
+#fly .flight-station{display:grid;grid-template-columns:minmax(200px, .9fr) minmax(360px,2.35fr) minmax(235px,1.1fr);gap:14px;align-items:start}
+#fly .flight-activity{max-width:none;background:#f5f3e9;border:1px solid #d0d7c5;padding:12px;border-radius:4px;min-width:0}
+#fly .flight-activity .eyebrow{margin-bottom:7px;font-size:10px}
+#fly .flight-activity h2{font-size:25px;margin:0 0 8px}
+#fly .flight-activity .mode-switch{margin:7px 0}
+#fly .mode-switch button{padding:8px 5px;font-size:12px}
+#fly .control-help{font-size:11.5px;line-height:1.42;color:#586950;margin:5px 0 8px}
+.flight-control{border-top:1px solid #d3dac8;padding:8px 0 3px}
+#fly .flight-control .control-label{margin:0 0 3px;font-size:12px;gap:4px}
+#fly .flight-control .control-label output{font:600 14px system-ui;color:#a34d33;white-space:nowrap}
+#fly .flight-control input[type=range]{margin:8px 0 4px;height:7px}
+#fly .flight-pad{margin:8px 0}
+#fly .flight-pad button{min-width:72px;padding:7px 8px;font-size:11px}
+.flight-experiment{border-left:2px solid #a95a3c;background:#eee9d8;padding:8px;font-size:11px;line-height:1.45;margin:8px 0 0}
+.flight-views{display:grid;gap:7px;min-width:0}
+.flight-view{min-width:0;border:1px solid #bccab4;background:#e7ebdc;border-radius:4px;overflow:hidden;margin:0}
+.view-label{display:flex;justify-content:space-between;gap:8px;padding:6px 9px;font:600 10px ui-monospace,monospace;letter-spacing:.045em;color:#50664b;border-bottom:1px solid #c6cfbb}
+#fly #flight-canvas,#fly #cockpit-canvas{display:block;width:100%;height:clamp(150px,21vh,225px);background:#dbe5d0;border:0;border-radius:0;margin:0;touch-action:none}
+#fly #cockpit-canvas{height:clamp(126px,17vh,185px)}
+.cockpit-view .view-label{color:#d7dfc9;background:#384638;border-color:#596b50}
+.cockpit-panel{background:#303b32;padding:6px 8px 7px;color:#d8dfcb;border-top:2px solid #6d8063;box-shadow:inset 0 1px 4px #1b261a}
+.cockpit-switches{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:4px;font:600 10px ui-monospace,monospace}
+.cockpit-switches button{color:#dce8cc;border:1px solid #778e6a;background:#485d45;padding:3px 7px;border-radius:3px;font:600 11px ui-monospace,monospace;cursor:pointer}
+.cockpit-switches button[aria-pressed=false]{background:#4c5044;color:#dfd7c6}
+.cockpit-annunciator{background:#203325;border:1px solid #52684e;color:#b6d2a9;padding:3px 7px;border-radius:2px;text-align:center}
+.cockpit-annunciator.alert{background:#683d2e;border-color:#a56949;color:#ffdbb5}
+.cockpit-power b{color:#efd093}
+.cockpit-gauges{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:3px}
+.cockpit-gauge{min-width:0;border:1px solid #566650;background:#39483a;border-radius:3px;padding:3px 1px 2px;color:#dce4ce;cursor:pointer;display:flex;align-items:center;flex-direction:column;justify-content:center}
+.cockpit-gauge[aria-pressed=true]{border-color:#e5b56e;box-shadow:inset 0 0 0 1px #e5b56e}
+.cockpit-gauge>span{font:600 clamp(6px,.65vw,9px) ui-monospace,monospace;white-space:nowrap}
+.cockpit-gauge svg{display:block;width:100%;max-width:83px;max-height:63px}
+.cockpit-gauge small{font:9px ui-monospace,monospace;line-height:1.1}
+.cockpit-guide{background:#f2f0e4;padding:7px 10px;border-top:1px solid #bac7b1;color:#41553d;font-size:11px;line-height:1.4;min-height:54px}
+.cockpit-guide p{margin:3px 0 0}
+.flight-hint{font-size:11px;font-weight:600;line-height:1.4;color:#53684e;background:#e8ecdd;padding:7px 9px;margin:0;border-left:2px solid #829774}
+.view-disclaimer{font-size:10px;line-height:1.35;color:#6e7968;margin:0}
+#fly .flight-analysis{display:flex;flex-direction:column;gap:8px;margin:0;min-width:0}
+#fly .telemetry-sheet{padding:9px 10px;border-radius:4px;background:#f5f3e9}
+#fly .telemetry-sheet .eyebrow{font-size:10px;margin:0 0 5px;font-weight:700}
+#fly .telemetry-sheet .comparison-row{font-size:11px;line-height:1.25;padding:5px 0;gap:6px}
+#fly .telemetry-sheet .comparison-row strong{font-size:11px;max-width:59%;font-variant-numeric:tabular-nums}
+#fly .telemetry-sheet .target-alert{color:#a34a31;background:#f0e2d7;border-color:#e5cbb8;padding-inline:3px}
+#fly .telemetry-sheet .target-alert strong{color:#a34a31}
+#fly .telemetry-sheet .small-note{font-size:10px;margin:6px 0 0}
+#fly .flight-analysis .technical{margin-top:0;padding-top:5px}
+@media(min-width:1550px) and (min-height:820px){#fly #flight-canvas{height:245px}#fly #cockpit-canvas{height:175px}}
+@media(max-width:1050px){#fly .flight-station{grid-template-columns:minmax(180px,.9fr) minmax(300px,1.6fr)}#fly .flight-analysis{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr}#fly .flight-analysis .technical{grid-column:1/-1}#fly .flight-views{grid-column:2;grid-row:1}#fly .flight-activity{grid-column:1;grid-row:1}}
+@media(max-width:700px){#fly .flight-heading{align-items:flex-start;flex-direction:column;gap:10px}#fly .flight-status{gap:5px 10px}#flight-hardware{margin-left:0;width:100%}#fly .flight-instruments{grid-template-columns:repeat(3,minmax(0,1fr))}#fly .flight-instruments>div{padding:5px 7px}#fly .flight-station{grid-template-columns:1fr;gap:10px}#fly .flight-views{grid-column:1;grid-row:1}#fly .flight-activity{grid-column:1;grid-row:2}#fly .flight-analysis{grid-column:1;display:grid;grid-template-columns:1fr}#fly #flight-canvas{height:190px}#fly #cockpit-canvas{height:145px}.cockpit-gauge>span{font-size:7px}.cockpit-gauge svg{max-height:59px}.flight-start-actions{width:100%}.flight-start-actions .primary{flex:1;justify-content:center}}

@@ -2,6 +2,7 @@ import {DEFAULT,STARTER,MOTORS,BATTERIES,PROPS,ESCS,LIMITS,point,motorCurve,miss
 import {orbitViewer} from "./airframe3d.mjs";
 import {mountFlight,flightHint} from "./flight.mjs";
 import {selectPart} from "./studio.js";
+import {mountCockpit} from "./cockpit.mjs";
 const $=id=>document.getElementById(id);
 const fmt=(x,d=1)=>Number(x).toFixed(d);
 const C={motor:"#b65c3c",esc:"#71846b",battery:"#b99b52",ink:"#344b38",grid:"#d0d7c4"};
@@ -128,17 +129,23 @@ function runBench(){
  $("bench-results").hidden=false;$("bench-results").scrollIntoView({behavior:"smooth",block:"start"});
 }
 let flight=null,flightMode="auto";
+const cockpit=mountCockpit($("cockpit-gauges"),$("instrument-title"),$("instrument-help"));
 function onFlightUpdate(s,playing){
- $("flight-stage").textContent=s.done?"MISSION ENDED":s.airborne?"IN FLIGHT":playing?"TAKEOFF ROLL":"READY ON RUNWAY";
+ $("flight-stage").textContent=s.done?"MISSION ENDED":s.airborne?(s.gate===3?"LANDING APPROACH":"IN FLIGHT"):playing?"TAKEOFF ROLL":"READY ON RUNWAY";
+ $("flight-clock").textContent=fmt(s.thermal.time,0)+" s";
  $("flight-checkpoints").textContent=s.gate+" / 3 checkpoints";
  $("flight-speed").textContent=fmt(s.speed,1)+" m/s";$("flight-alt").textContent=fmt(s.alt,0)+" m";
  $("flight-soc").textContent=fmt(s.thermal.soc*100,0)+"%";
  $("flight-motor").textContent=fmt(s.thermal.motor,1)+"°C";$("flight-other").textContent=fmt(s.thermal.esc,0)+" / "+fmt(s.thermal.battery,0)+"°C";
  $("flight-energy").textContent=fmt(s.thermal.wh,2)+" Wh";
- $("flight-hint").textContent=flightMode==="auto"&&!s.done?(s.airborne?"Autopilot: "+flightHint(s):"Autopilot manages acceleration and takeoff. Change the cruise target to experiment."):flightHint(s);$("flight-start").textContent=s.done?"Start again":playing?"Pause flight":s.thermal.time>0?"Resume flight":"Start flight";
+ const hint=flightMode==="auto"&&!s.done?(s.airborne?"Autopilot: "+flightHint(s):"Autopilot manages acceleration and takeoff. Change the cruise target to experiment."):flightHint(s);
+ if($("flight-hint").textContent!==hint)$("flight-hint").textContent=hint;$("flight-start").textContent=s.done?"Start again":playing?"Pause flight":s.thermal.time>0?"Resume flight":"Start flight";
  const p=s.lastPoint||point(config,0,s.speed,s.thermal.soc),t=s.thermal;
+ cockpit.update(s,p);$("cockpit-power").textContent=fmt((s.throttle||0)*100,0)+"%";
+ const hot=["motor","esc","battery"].some(k=>t[k]>60),electrical=t.warning.length>0,low=t.soc<.2;
+ $("cockpit-warning").textContent=hot?"TEMP LIMIT":low?"LOW RESERVE":electrical?"CURRENT ALERT":"SYSTEMS NORMAL";$("cockpit-warning").classList.toggle("alert",hot||low||electrical);
  $("flight-telemetry").innerHTML=[["Throttle",fmt((s.throttle||0)*100,0)+"%"],["Motor RPM",fmt(p.rpm,0)],["Thrust",fmt(p.thrust)+" N"],["Battery current",fmt(p.current)+" A"],["Terminal voltage",fmt(p.voltage,2)+" V"],["Voltage sag",fmt(p.ocv-p.voltage,2)+" V"],["Motor / ESC / battery heat",fmt(p.motorHeat,0)+" / "+fmt(p.escHeat,0)+" / "+fmt(p.batteryHeat,0)+" W"],["Shaft / electrical power",fmt(p.shaft,0)+" / "+fmt(p.input,0)+" W"],["Motor efficiency",fmt(p.motorEfficiency*100,0)+"%"]].map(([k,v])=>"<div class=\"comparison-row\"><span>"+k+"</span><strong>"+v+"</strong></div>").join("");
- $("flight-targets").innerHTML=[["Course",s.gate+" / 3 rings; "+(s.success?"landed":"landing pending")],["Cruise speed",fmt(s.speed)+" / "+$("target-speed").value+" m/s"],["Reserve ≥ 20%",fmt(t.soc*100,0)+"%"],...["motor","esc","battery"].map(k=>[k+" peak ≤ 60°C",fmt(t.peak[k])+"°C"]),["Electrical ratings",t.warning.length?t.warning.join("; "):"Within example ratings"],["Energy used (minimize)",fmt(t.wh,2)+" Wh"]].map(([k,v])=>"<div class=\"comparison-row\"><span>"+k+"</span><strong>"+v+"</strong></div>").join("");
+ $("flight-targets").innerHTML=[["Course",s.gate+" / 3 rings; "+(s.success?"landed":"landing pending")],["Speed / active target",fmt(s.speed)+" / "+(s.commandTarget===null||s.commandTarget===undefined?(flightMode==="auto"?$("target-speed").value:"manual"):fmt(s.commandTarget,0))+" m/s"],["Reserve ≥ 20%",fmt(t.soc*100,0)+"%"],...["motor","esc","battery"].map(k=>[k+" peak ≤ 60°C",fmt(t.peak[k])+"°C"]),["Electrical ratings",t.warning.length?t.warning.join("; "):"Within example ratings"],["Energy used (minimize)",fmt(t.wh,2)+" Wh"]].map(([k,v],i)=>{const alert=(i===2&&low)||(i>=3&&i<=5&&t.peak[["motor","esc","battery"][i-3]]>60)||(i===6&&electrical);return "<div class=\"comparison-row"+(alert?" target-alert":"")+"\"><span>"+k+"</span><strong>"+v+"</strong></div>";}).join("");
  $("flight-hardware").textContent=BATTERIES[config.battery].name+" · "+MOTORS[config.motor].name+" · "+PROPS[config.prop].name+" · "+ESCS[config.esc].name;
 }
 function onFlightFinish(s,c){
@@ -160,19 +167,21 @@ function onFlightFinish(s,c){
  const ref=mission(c,.50).state;const variants=[["Smaller 15 × 8 propeller",{prop:0}],["Lower-KV motor",{motor:0}],["5 Ah battery",{battery:2}],["99% efficient ESC",{esc:2}],["More exposed-component cooling",{cooling:1.5}]];
  $("debrief-changes").innerHTML="<h3>Which change should you try?</h3><p>One-at-a-time comparisons on the same prescribed bench profile, not a replay of your flown route. Lower peaks and energy use may trade off against thrust.</p>"+variants.filter(([,change])=>Object.entries(change).some(([k,v])=>c[k]!==v)).map(([label,change])=>{const next={...c,...change},a=mission(next,.50).state;const oldTh=point(c,.5,24).thrust,newTh=point(next,.5,24).thrust;return "<div class=\"comparison-row\"><span>"+label+"</span><strong>"+fmt(a.peak.motor-ref.peak.motor)+"°C motor · "+fmt(a.peak.esc-ref.peak.esc)+"°C ESC · "+fmt((a.soc-ref.soc)*100)+" pp reserve · "+fmt(newTh-oldTh)+" N cruise thrust</strong></div>";}).join("");
  lineChart("flight-temp-chart","Temperatures during your flight","Time (s)","°C",["motor","esc","battery"].map(k=>({name:k,color:C[k],values:s.samples.map(p=>[p.time,p[k]])})),{minY:Math.min(c.ambient,20),limit:60});
- $("flight-debrief").hidden=false;
+ $("flight-debrief").hidden=false;$("debrief-jump").hidden=false;
 }
-flight=mountFlight($("flight-canvas"),{getConfig:()=>({...config}),onUpdate:onFlightUpdate,onFinish:onFlightFinish});
-function resetFlight(){flight.reset();$("flight-cooling").value=Math.round(config.cooling*100);$("flight-cooling-value").textContent=Math.round(config.cooling*100)+"%";flight.setCooling(config.cooling);$("flight-debrief").hidden=true;$("flight-throttle").value=60;$("flight-throttle-value").textContent="60%";flight.setThrottle(.6);}
-function setMode(mode){flightMode=mode;flight.setMode(mode);$("mode-auto").setAttribute("aria-pressed",String(mode==="auto"));$("mode-manual").setAttribute("aria-pressed",String(mode==="manual"));$("auto-controls").hidden=mode!=="auto";$("manual-controls").hidden=mode!=="manual";}
+flight=mountFlight($("flight-canvas"),{getConfig:()=>({...config}),onUpdate:onFlightUpdate,onFinish:onFlightFinish,cockpit:$("cockpit-canvas")});
+function resetFlight(){flight.reset();$("debrief-jump").hidden=true;$("flight-cooling").value=Math.round(config.cooling*100);$("flight-cooling-value").textContent=Math.round(config.cooling*100)+"%";flight.setCooling(config.cooling);$("flight-debrief").hidden=true;$("flight-throttle").value=60;$("flight-throttle-value").textContent="60%";flight.setThrottle(.6);}
+function setMode(mode){if(mode==="manual"&&flightMode==="auto"&&flight.getState().thermal.time>0){const n=Math.round((flight.getState().throttle||0)*100/5)*5;$("flight-throttle").value=n;$("flight-throttle-value").textContent=n+"%";flight.setThrottle(n/100);}flightMode=mode;flight.setMode(mode);$("cockpit-ap").setAttribute("aria-pressed",String(mode==="auto"));$("cockpit-ap-state").textContent=mode==="auto"?"ON":"OFF";$("cockpit-mode-label").textContent=mode==="auto"?"AP ENGAGED":"MANUAL";$("mode-help").textContent=mode==="auto"?"Autopilot steers and adjusts power to reach your targets. You decide how fast and how hard it climbs.":"You steer, climb and set throttle. The same propulsion and heat model stays active.";$("mode-auto").setAttribute("aria-pressed",String(mode==="auto"));$("mode-manual").setAttribute("aria-pressed",String(mode==="manual"));$("auto-controls").hidden=mode!=="auto";$("manual-controls").hidden=mode!=="manual";}
+$("cockpit-ap").addEventListener("click",()=>setMode(flightMode==="auto"?"manual":"auto"));
+$("debrief-jump").addEventListener("click",e=>{e.preventDefault();$("flight-debrief").scrollIntoView({behavior:"smooth"});});
 $("mode-auto").addEventListener("click",()=>setMode("auto"));$("mode-manual").addEventListener("click",()=>setMode("manual"));
-$("target-speed").addEventListener("input",()=>{const n=Number($("target-speed").value);$("target-speed-value").textContent=n+" m/s";flight.setTarget(n);});
-$("climb-rate").addEventListener("input",()=>{const n=Number($("climb-rate").value);$("climb-value").textContent=n<90?"Gentle":n>110?"Aggressive":"Normal";flight.setClimb(n/100);});
-$("flight-cooling").addEventListener("input",()=>{const n=Number($("flight-cooling").value);$("flight-cooling-value").textContent=n+"%";flight.setCooling(n/100);});
+$("target-speed").addEventListener("input",()=>{const n=Number($("target-speed").value);$("target-speed-value").textContent=n+" m/s";flight.setTarget(n);$("control-experiment").innerHTML="<strong>What to watch:</strong> The speed controller will change power to reach "+n+" m/s. Compare battery current and motor heat before and after.";});
+$("climb-rate").addEventListener("input",()=>{const n=Number($("climb-rate").value);$("climb-value").textContent=n<90?"Gentle":n>110?"Aggressive":"Normal";flight.setClimb(n/100);$("control-experiment").innerHTML="<strong>What to watch:</strong> Look at the attitude and vertical speed instruments. A stronger response can demand extra thrust to maintain airspeed.";});
+$("flight-cooling").addEventListener("input",()=>{const n=Number($("flight-cooling").value);$("flight-cooling-value").textContent=n+"%";flight.setCooling(n/100);$("control-experiment").innerHTML="<strong>What to watch:</strong> Compare temperature trends. Cooling changes heat removal, not the heat generated by electrical losses.";});
 function loadStarter(){config={...STARTER};cruise=.50;step=0;markDirty();renderBuild();resetFlight();setMode("auto");}
 $("load-starter").addEventListener("click",loadStarter);$("fly-starter").addEventListener("click",loadStarter);
 $("flight-start").addEventListener("click",()=>{if(flight.getState().done)resetFlight();flight.toggle();});
 $("flight-reset").addEventListener("click",resetFlight);$("fly-again").addEventListener("click",()=>{resetFlight();$("flight-canvas").scrollIntoView({behavior:"smooth"});});
-$("flight-throttle").addEventListener("input",()=>{const n=Number($("flight-throttle").value);$("flight-throttle-value").textContent=n+"%";flight.setThrottle(n/100);});
+$("flight-throttle").addEventListener("input",()=>{const n=Number($("flight-throttle").value);$("flight-throttle-value").textContent=n+"%";flight.setThrottle(n/100);$("control-experiment").innerHTML="<strong>What to watch:</strong> More throttle changes propeller RPM, current and heat. Use the cockpit RPM gauge and live propulsion telemetry.";});
 document.addEventListener("lab:route",e=>{if(e.detail==="build")renderBuild();if(e.detail==="inspect"){inspectionView(true);inspector.reset();}if(e.detail==="fly")requestAnimationFrame(flight.show);else flight.pause();});
 renderBuild();resetFlight();setMode("auto");inspectionView(true);

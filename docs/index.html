@@ -271,29 +271,51 @@
 </section>
 <section id="fly" class="screen lesson" data-screen="fly" hidden>
  <div class="lesson-top"><p class="eyebrow"><span class="dot"></span> 05 / FLIGHT TEST</p><span class="progress-note">LESSON 5 OF 5</span></div>
- <h1>Fly what you built.</h1>
- <p class="lesson-deck">Let autopilot fly the route while you manage the propulsion system. Change cruise speed, climb aggressiveness and cooling; watch the energy and temperature consequences in real time. Manual flying is optional.</p>
- <div class="flight-layout">
-  <figure class="lab-figure flight-figure">
-   <div class="figure-top"><span id="flight-stage">READY ON RUNWAY</span><span id="flight-checkpoints">0 / 3 checkpoints</span></div>
-   <canvas id="flight-canvas" tabindex="0" aria-label="3D flight scene with chase camera, aircraft, terrain, checkpoints and landing runway"></canvas>
-   <div class="flight-instruments">
+ <div class="flight-heading"><div><h1>Fly what you built.</h1><p class="lesson-deck">Watch the aircraft and pilot's view together. Let autopilot fly while you manage power, cooling and the mission targets.</p></div><div class="flight-start-actions"><button id="flight-start" class="primary">Start flight</button><button id="flight-reset" class="small-toggle">Reset</button></div></div>
+ <div class="flight-status"><span id="flight-stage">READY ON RUNWAY</span><span id="flight-checkpoints">0 / 3 checkpoints</span><span id="flight-clock">0 s</span><span id="flight-hardware"></span><a id="debrief-jump" href="#flight-debrief" hidden>Read debrief ↓</a></div>
+ <div class="flight-instruments" aria-label="Essential flight telemetry">
     <div><small>AIRSPEED</small><strong id="flight-speed">0 m/s</strong></div><div><small>ALTITUDE</small><strong id="flight-alt">0 m</strong></div><div><small>BATTERY</small><strong id="flight-soc">100%</strong></div><div><small>MOTOR</small><strong id="flight-motor">25°C</strong></div><div><small>ESC / BATTERY</small><strong id="flight-other">25 / 25°C</strong></div><div><small>ENERGY</small><strong id="flight-energy">0 Wh</strong></div>
-   </div>
-   <figcaption>Real-time 3D perspective scene, with simplified educational motion and the selected propulsion model. Not a validated aircraft simulator.</figcaption>
-  </figure>
-  <div class="activity flight-activity">
-   <p class="eyebrow">YOUR MISSION</p><h2>Make it back safely.</h2>
-   <p id="flight-hardware" class="small-note"></p>
-   <p id="flight-hint" class="insight" aria-live="polite">Press Start. Increase throttle to take off, then use climb and turn controls to reach the rings.</p>
-   <div class="mode-switch" aria-label="Flight control mode"><button id="mode-auto" aria-pressed="true">Autopilot</button><button id="mode-manual" aria-pressed="false">Manual flight</button></div><div id="auto-controls"><label class="control-label" for="target-speed"><span>Cruise speed target</span><output id="target-speed-value">24 m/s</output></label><input id="target-speed" type="range" min="18" max="30" value="24" step="1"><label class="control-label" for="climb-rate"><span>Climb aggressiveness</span><output id="climb-value">Normal</output></label><input id="climb-rate" type="range" min="60" max="140" value="100" step="10"><p class="small-note">Autopilot adjusts throttle and follows the course. It may miss a target if your design cannot supply enough thrust.</p></div><label class="control-label" for="flight-cooling"><span>Cooling airflow factor</span><output id="flight-cooling-value">60%</output></label><input id="flight-cooling" type="range" min="50" max="150" step="10" value="60"><p class="small-note">Changes modeled convection over motor and ESC, not aircraft drag.</p><div id="manual-controls" hidden><label class="control-label" for="flight-throttle"><span>Throttle</span><output id="flight-throttle-value">60%</output></label><input id="flight-throttle" type="range" min="0" max="100" step="5" value="60">
-   <div class="flight-pad"><button data-flight-key="up">↑ Climb</button><div><button data-flight-key="left">← Left</button><button data-flight-key="right">Right →</button></div><button data-flight-key="down">↓ Descend</button></div>
-   <p class="small-note">Hold arrow keys or the buttons to steer. W/S also climb/descend; A/D turn. Release to level out. Use the throttle slider to manage energy.</p></div>
-   <div class="build-actions"><button id="flight-start" class="primary">Start flight</button><button id="flight-reset" class="small-toggle">Reset</button></div>
-   <details class="technical"><summary>Mission objectives and controls</summary><p>Pass three rings in order. Then descend onto the landing runway below 16 m/s. Reserve at least 20% charge; keep the motor, ESC and battery at or below the illustrative 60°C limit. A lower energy-per-distance value is better among completed flights. Flight is a simplified point-mass game; no full lift, stability, wind, or structural model.</p></details>
-  </div>
  </div>
- <div class="flight-analysis"><section class="telemetry-sheet"><p class="eyebrow">LIVE PROPULSION TELEMETRY</p><div id="flight-telemetry"></div></section><section class="telemetry-sheet"><p class="eyebrow">MISSION TARGETS</p><div id="flight-targets"></div><p class="small-note">Temperatures and electrical ratings are classroom limits, not verified hardware specifications.</p></section></div>
+ <div class="flight-layout flight-station">
+  <aside class="activity flight-activity" aria-label="Flight controls">
+   <p class="eyebrow">01 · YOUR CONTROLS</p><h2>Manage the flight.</h2>
+   <div class="mode-switch" aria-label="Flight control mode"><button id="mode-auto" aria-pressed="true">Autopilot</button><button id="mode-manual" aria-pressed="false">Manual</button></div>
+   <p class="control-help" id="mode-help">Autopilot steers and adjusts power to reach your targets. You decide how fast and how hard it climbs.</p>
+   <div id="auto-controls">
+    <div class="flight-control"><label class="control-label" for="target-speed"><span>Cruise speed</span><output id="target-speed-value">24 m/s</output></label><input id="target-speed" type="range" min="18" max="30" value="24" step="1"><p class="control-help">Higher speed usually requires more thrust and electrical power to overcome drag. Watch current and heat rise; the actual speed may lag.</p></div>
+    <div class="flight-control"><label class="control-label" for="climb-rate"><span>Climb response</span><output id="climb-value">Normal</output></label><input id="climb-rate" type="range" min="60" max="140" value="100" step="10"><p class="control-help">A stronger climb response pitches up sooner to gain altitude. That can increase the thrust and power needed to maintain speed.</p></div>
+   </div>
+   <div class="flight-control"><label class="control-label" for="flight-cooling"><span>Cooling airflow</span><output id="flight-cooling-value">60%</output></label><input id="flight-cooling" type="range" min="50" max="150" step="10" value="60"><p class="control-help">Higher airflow removes more heat from the motor and ESC. It does not change thrust or battery cooling in this model.</p></div>
+   <div id="manual-controls" hidden>
+    <div class="flight-control"><label class="control-label" for="flight-throttle"><span>Throttle</span><output id="flight-throttle-value">60%</output></label><input id="flight-throttle" type="range" min="0" max="100" step="5" value="60"><p class="control-help">More throttle applies more motor voltage, increasing loaded RPM, thrust and usually current. Watch battery charge and temperatures.</p></div>
+    <div class="flight-pad"><button data-flight-key="up">↑ Climb</button><div><button data-flight-key="left">← Left</button><button data-flight-key="right">Right →</button></div><button data-flight-key="down">↓ Descend</button></div>
+    <p class="control-help">Hold arrows or W/A/S/D. Pitch up to climb, down to descend; bank left or right to turn. Release to level out.</p>
+   </div>
+   <p class="flight-experiment" id="control-experiment" aria-live="polite"><strong>Try this:</strong> Start at 24 m/s, then reduce the cruise target. Compare current, power and temperature.</p>
+  </aside>
+  <div class="flight-views" aria-label="Synchronized aircraft and cockpit views">
+   <figure class="flight-view">
+    <div class="view-label"><span>02 · EXTERNAL VIEW</span><span>CHASE CAMERA</span></div>
+    <canvas id="flight-canvas" tabindex="0" aria-label="3D flight scene with chase camera, aircraft, terrain, checkpoints and landing runway"></canvas>
+   </figure>
+   <figure class="flight-view cockpit-view">
+    <div class="view-label"><span>03 · PILOT'S VIEW</span><span id="cockpit-mode-label">AP ENGAGED</span></div>
+    <canvas id="cockpit-canvas" aria-label="Synchronized first-person view through a simplified cockpit windshield"></canvas>
+    <div id="cockpit-panel" class="cockpit-panel" aria-label="Interactive training cockpit instruments">
+      <div class="cockpit-switches"><button id="cockpit-ap" type="button" aria-pressed="true" title="Toggle autopilot">AP <span id="cockpit-ap-state">ON</span></button><span class="cockpit-annunciator" id="cockpit-warning">SYSTEMS NORMAL</span><span class="cockpit-power">PWR <b id="cockpit-power">0%</b></span></div>
+      <div id="cockpit-gauges" class="cockpit-gauges"></div>
+    </div>
+    <div class="cockpit-guide"><strong id="instrument-title">Read the instrument panel</strong><p id="instrument-help">Select any instrument to learn what a pilot uses it for. The AP switch changes the actual flight mode.</p></div>
+   </figure>
+   <p id="flight-hint" class="flight-hint" aria-live="polite">Autopilot is ready. Press Start flight.</p>
+   <p class="view-disclaimer">Illustrative training cockpit, not the physical cockpit of this model aircraft. Both cameras show the same simplified flight.</p>
+  </div>
+  <aside class="flight-analysis" aria-label="Live telemetry and mission goals">
+   <section class="telemetry-sheet"><p class="eyebrow">04 · LIVE PROPULSION</p><div id="flight-telemetry"></div></section>
+   <section class="telemetry-sheet"><p class="eyebrow">05 · MISSION TARGETS</p><div id="flight-targets"></div><p class="small-note">Classroom thermal and current limits; not manufacturer ratings.</p></section>
+   <details class="technical"><summary>Mission rules</summary><p>Pass three rings and land below 16 m/s. Finish with at least 20% charge, stay at or below 60°C and within the example electrical ratings. Minimize energy among successful flights. Simplified motion, not full aerodynamics.</p></details>
+  </aside>
+ </div>
  <section id="flight-debrief" class="bench-results" hidden><p class="eyebrow"><span class="dot"></span> POST-FLIGHT DEBRIEF</p><h2 id="debrief-title"></h2><div id="debrief-metrics" class="bench-summary"></div><div id="debrief-objectives" class="objectives"></div><p id="debrief-advice" class="insight"></p><div id="debrief-diagnosis" class="diagnosis"></div><div id="debrief-changes" class="comparison-sheet"></div><div id="flight-temp-chart"></div><div class="build-actions"><a class="primary" href="#build">Improve your design →</a><button id="fly-again" class="small-toggle">Fly again</button></div></section>
  <div class="lesson-footer"><a href="#build" class="back-link">← Workshop</a><p><strong>Takeaway:</strong> Flight decisions and component choices both affect energy and heat.</p><a class="primary" href="#home">Start exploring again ↺</a></div>
 </section>
