@@ -1,0 +1,44 @@
+import assert from "node:assert/strict";
+import {spawnSync} from "node:child_process";
+import {DEFAULT,point,mission,newState,advance,motorCurve} from "../docs/system.mjs";
+import {startFlight,stepFlight} from "../docs/flight.mjs";
+import {airplaneFaces,GATES,geometry} from "../docs/airframe3d.mjs";
+const rows=[];
+for(const [motor,battery,prop,esc] of [[1,1,1,1],[0,0,0,0],[2,2,2,2]])for(const [th,v,soc] of [[.8,0,1],[.72,24,.7],[.45,17,.4]])rows.push({motor,battery,prop,esc,th,v,soc});
+const py=spawnSync("python",["-c",`import json,sys
+from propulsion import Choice,MOTORS,BATTERIES,PROPELLERS,solve_point
+rows=json.loads(sys.stdin.read())
+out=[]
+for r in rows:
+ c=Choice(list(MOTORS)[r["motor"]],list(BATTERIES)[r["battery"]],list(PROPELLERS)[r["prop"]],[.96,.98,.99][r["esc"]])
+ p=solve_point(c,r["th"],r["v"],r["soc"])
+ out.append([p.rpm,p.thrust_n,p.current_a,p.terminal_v,p.shaft_w,p.motor_heat_w,p.esc_heat_w,p.battery_heat_w])
+print(json.dumps(out))`],{input:JSON.stringify(rows),encoding:"utf8"});
+assert.equal(py.status,0,py.stderr);
+for(const [i,r] of rows.entries()){
+ const p=point({...DEFAULT,...r},r.th,r.v,r.soc);
+ const actual=[p.rpm,p.thrust,p.current,p.voltage,p.shaft,p.motorHeat,p.escHeat,p.batteryHeat];
+ JSON.parse(py.stdout)[i].forEach((v,k)=>assert(Math.abs(actual[k]-v)<Math.max(.003,Math.abs(v)*.001), "Python reference mismatch at "+i+" column "+k));
+ assert(Math.abs(p.input+p.batteryHeat-(p.shaft+p.motorHeat+p.escHeat+p.batteryHeat))<.001);
+}
+const base=mission(DEFAULT),aged=mission({...DEFAULT,health:.7}),hot=mission({...DEFAULT,ambient:40}),cooled=mission({...DEFAULT,cooling:1.5});
+assert(base.rows.length===203 && base.state.wh>0 && base.state.soc<1);
+assert(aged.state.soc<base.state.soc);
+assert(hot.state.peak.motor>base.state.peak.motor);
+assert(cooled.state.peak.motor<base.state.peak.motor);
+assert(Math.abs(base.phases.reduce((s,p)=>s+p.wh,0)-base.state.wh)<1e-6);
+assert(motorCurve(DEFAULT).length===61);
+const faces=airplaneFaces(),ys=faces.flatMap(f=>f.v.map(v=>v[1]));
+assert.equal(Math.max(...ys)-Math.min(...ys),geometry.span);
+assert.equal(Math.max(...ys),-Math.min(...ys));
+const flight=startFlight(DEFAULT);
+for(let i=0;i<1200&&!flight.airborne&&!flight.done;i++)stepFlight(DEFAULT,flight,{throttle:1,up:flight.speed>=13},.025);
+assert(flight.airborne&&!flight.done,"Default design must be able to take off");
+const before=flight.heading;stepFlight(DEFAULT,flight,{throttle:1,right:true},.1);assert(flight.heading>before);
+const g=GATES[0];Object.assign(flight,{x:g.x,y:g.y,z:g.z,alt:g.z,speed:20,heading:0,pitch:0});
+stepFlight(DEFAULT,flight,{throttle:.7},.025);assert.equal(flight.gate,1);
+Object.assign(flight,{gate:3,x:900,y:0,alt:.015,speed:12,pitch:-.15,airborne:true});
+stepFlight(DEFAULT,flight,{throttle:.2,down:true},.1);
+assert(flight.done&&flight.success,"In-range landing should complete the mission");
+assert(flight.thermal.wh>0);
+console.log("Coupled model: 9 Python operating points, heat and energy balances, cooling and aging, exact wing symmetry, takeoff/steering/checkpoint/landing passed.");
