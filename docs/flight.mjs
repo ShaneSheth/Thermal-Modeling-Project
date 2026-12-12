@@ -1,0 +1,76 @@
+import {point,newState,advance,PROPS} from "./system.mjs";
+import {GATES,runway,renderFlight} from "./airframe3d.mjs";
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+export function startFlight(c){return {x:0,y:0,alt:0,speed:0,heading:0,pitch:0,bank:0,rotor:0,gate:0,airborne:false,done:false,success:false,reason:"",dist:0,thermal:newState(c),samples:[{time:0,motor:c.ambient,esc:c.ambient,battery:c.ambient}]};}
+export function stepFlight(c,s,input,dt){
+ if(s.done)return s;
+ const p=point(c,input.throttle,s.speed,s.thermal.soc);
+ const turn=(input.right?1:0)-(input.left?1:0),climb=(input.up?1:0)-(input.down?1:0);
+ const targetPitch=climb*.15;
+ s.pitch+=(targetPitch-s.pitch)*Math.min(1,dt*3);
+ s.bank+=(turn*.40-s.bank)*Math.min(1,dt*3);
+ s.heading+=turn*dt*(s.airborne?.24:.16);
+ const drag=.5*1.18*s.speed*s.speed*.55*.085+(s.airborne?0:2.4);
+ s.speed=clamp(s.speed+dt*(p.thrust-drag-10.5*9.81*Math.sin(s.pitch))/10.5,0,38);
+ if(!s.airborne&&s.speed>=13&&climb>0)s.airborne=true;
+ if(s.airborne){
+  const sink=s.speed<12?(12-s.speed)*.4:0;
+  s.alt+=dt*(s.speed*Math.sin(s.pitch)-sink);
+  if(s.alt>90)s.alt=90;
+ }
+ const distance=s.speed*dt;s.dist+=distance;s.x+=distance*Math.cos(s.heading);s.y+=distance*Math.sin(s.heading);
+ s.rotor=(s.rotor+dt*p.rpm*2*Math.PI/60)% (2*Math.PI);
+ advance(c,s.thermal,p,s.speed,dt);
+ if(s.thermal.time-s.samples.at(-1).time>=1)s.samples.push({time:s.thermal.time,motor:s.thermal.motor,esc:s.thermal.esc,battery:s.thermal.battery});
+ if(s.airborne&&s.gate<GATES.length){const g=GATES[s.gate];if(Math.hypot(s.x-g.x,s.y-g.y,s.alt-g.z)<g.r)s.gate++;}
+ function end(reason,success=false){s.done=true;s.success=success;s.reason=reason;s.samples.push({time:s.thermal.time,motor:s.thermal.motor,esc:s.thermal.esc,battery:s.thermal.battery});}
+ if(s.airborne&&s.alt<=0){
+  s.alt=0;
+  if(s.gate===GATES.length&&s.x>=runway.start&&s.x<=runway.end&&Math.abs(s.y)<=16&&s.speed<=16)end("Landing complete",true);
+  else end("Touchdown outside the landing conditions. Try again.");
+ }else if(!s.airborne&&s.x>190)end("Runway ended before takeoff. Hold climb once you reach 13 m/s.");
+ if(!s.done&&s.thermal.soc<=0)end("Battery depleted.");
+ if(!s.done&&s.thermal.time>240)end("Flight time limit reached.");
+ return s;
+}
+export function flightHint(s){
+ if(s.done)return s.reason;
+ if(!s.airborne)return s.speed<13?"Accelerate on the runway. At 13 m/s, hold Climb to lift off.":"Hold Climb now to lift off.";
+ if(s.gate<GATES.length){
+  const g=GATES[s.gate],dz=g.z-s.alt,dx=g.x-s.x,dy=g.y-s.y,a=Math.atan2(Math.sin(Math.atan2(dy,dx)-s.heading),Math.cos(Math.atan2(dy,dx)-s.heading));
+  const direction=Math.abs(a)<.12?"keep straight":a<0?"turn left":"turn right";
+  return "Checkpoint "+(s.gate+1)+": "+direction+(dz>5?", climb":dz< -5?", descend":", hold altitude")+".";
+ }
+ return "All rings cleared. Align with the second runway; reduce throttle and descend below 16 m/s. Land between its ends.";
+}
+export function mountFlight(canvas,{getConfig,onUpdate,onFinish}){
+ let c=getConfig(),s=startFlight(c),playing=false,last=0,lastUI=0,keys={up:false,down:false,left:false,right:false},throttle=1;
+ const active=()=>canvas.offsetWidth>0&&!document.hidden;
+ const show=()=>{if(active())renderFlight(canvas,s,PROPS[c.prop].d);onUpdate(s,playing);};
+ function reset(){playing=false;c={...getConfig()};s=startFlight(c);keys={up:false,down:false,left:false,right:false};show();}
+ function toggle(){if(s.done)reset();playing=!playing;last=0;show();if(playing)canvas.focus();}
+ function frame(now){
+  const dt=last?Math.min(.05,(now-last)/1000):0;last=now;
+  if(playing&&active()){
+   // Modest 1.5x simulation speed, small substeps.
+   let remain=dt*1.5;
+   while(remain>1e-6&&!s.done){const h=Math.min(.025,remain);stepFlight(c,s,{...keys,throttle},h);remain-=h;}
+   renderFlight(canvas,s,PROPS[c.prop].d);
+   if(now-lastUI>140||s.done){lastUI=now;onUpdate(s,playing);}
+   if(s.done){playing=false;onUpdate(s,false);onFinish(s,c);}
+  }
+  requestAnimationFrame(frame);
+ }
+ const keymap={ArrowUp:"up",KeyW:"up",ArrowDown:"down",KeyS:"down",ArrowLeft:"left",KeyA:"left",ArrowRight:"right",KeyD:"right"};
+ window.addEventListener("keydown",e=>{if(!active()||!playing||!keymap[e.code]||e.target.matches?.("input,select,textarea"))return;e.preventDefault();keys[keymap[e.code]]=true;});
+ window.addEventListener("keyup",e=>{if(keymap[e.code])keys[keymap[e.code]]=false;});
+ window.addEventListener("blur",()=>{for(const k in keys)keys[k]=false;});
+ document.querySelectorAll("[data-flight-key]").forEach(b=>{
+  const k=b.dataset.flightKey;
+  b.addEventListener("pointerdown",e=>{e.preventDefault();b.setPointerCapture(e.pointerId);keys[k]=true;});
+  for(const evt of ["pointerup","pointercancel","lostpointercapture"])b.addEventListener(evt,()=>keys[k]=false);
+ });
+ new ResizeObserver(()=>{if(active()&&!playing)show();}).observe(canvas);
+ requestAnimationFrame(frame);
+ return {reset,toggle,show,pause(){playing=false;for(const k in keys)keys[k]=false;show();},setThrottle(n){throttle=clamp(n,0,1);},getState:()=>s};
+}
