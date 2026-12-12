@@ -20,6 +20,9 @@ jobs:
         run: |
           node tests/web_physics.mjs
           node tests/web_system.mjs
+      - name: Verify published release matches source modules
+        run: |
+          for file in studio.js studio.css workshop.mjs flight.mjs airframe3d.mjs cockpit.mjs course.mjs guidance.mjs system.mjs physics.mjs; do cmp "docs/$file" "docs/release-20261212-r2/$file"; done
       - name: Install browser test tools
         run: |
           npm install --no-save --no-package-lock playwright

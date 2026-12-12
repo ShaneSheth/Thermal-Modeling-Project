@@ -6,9 +6,8 @@
 <meta name="theme-color" content="#f7f4eb">
 <meta name="description" content="A guided aircraft propulsion workshop and interactive flight simulator. Design, test and improve an electric aircraft.">
 <title>Aircraft Propulsion Workshop and Simulator</title>
-<link rel="stylesheet" href="./studio.css">
-<script type="module" src="./studio.js"></script>
-<script type="module" src="./workshop.mjs"></script>
+<link rel="stylesheet" href="./release-20261212-r2/studio.css">
+<script type="module" src="./release-20261212-r2/boot.mjs"></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to lesson</a>
@@ -323,6 +322,7 @@
 </section>
 </main>
 <footer class="site-footer"><span>Aircraft Propulsion Workshop and Simulator</span><a href="https://github.com/ShaneSheth/Thermal-Modeling-Project">Project source ↗</a></footer>
+<div id="release-error" hidden role="alert" style="position:fixed;z-index:1000;left:12px;right:12px;bottom:12px;padding:14px;background:#f7f4eb;color:#8d412b;border:2px solid #b65c3c;font:14px system-ui">The interactive simulator could not load. <button type="button" onclick="location.replace(location.pathname+'?refresh='+Date.now()+location.hash)">Reload current release</button></div>
 <noscript><p class="noscript">This learning experience requires JavaScript for its interactive demonstrations.</p></noscript>
 </body>
 </html>

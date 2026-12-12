@@ -8,7 +8,9 @@ const errors=[];
 page.on("pageerror",e=>errors.push(String(e)));
 const url="http://127.0.0.1:8765";
 try{
+ await page.route(/\/(studio\.js|studio\.css|workshop\.mjs|flight\.mjs|airframe3d\.mjs|cockpit\.mjs|course\.mjs|guidance\.mjs|system\.mjs|physics\.mjs)$/,async route=>{const pathname=new URL(route.request().url()).pathname;if(pathname.split("/").length===2)return route.abort();return route.continue();});
  await page.goto(url);
+ await page.waitForFunction(()=>document.documentElement.dataset.release==="release-20261212-r2");
  await page.locator("#home").waitFor({state:"visible"});
  await page.screenshot({path:"web-preview/01-welcome.png",fullPage:true});
  await page.locator("#top-view").click();
