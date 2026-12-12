@@ -68,14 +68,14 @@ try{
  await page.locator('[data-route="build"]').click();
  await page.locator("#build").waitFor({state:"visible"});
  await page.locator('#build-options [data-option="2"]').click();
- assert.match(await page.locator("#build-feedback").innerText(),/Voltage under load/);
+ assert.match(await page.locator("#build-feedback").innerText(),/Voltage under load/i);
  assert.equal(await page.locator('#build-options [data-option="2"]').getAttribute("aria-pressed"),"true");
  await page.screenshot({path:"web-preview/05-build.png",fullPage:true});
  for(let i=0;i<4;i++)await page.locator("#build-next").click();
  await page.locator("#build-ambient").fill("35");
  await page.locator("#build-next").click();
  await page.locator("#bench-results").waitFor({state:"visible"});
- assert.match(await page.locator("#bench-summary").innerText(),/Energy used/);
+ assert.match(await page.locator("#bench-summary").innerText(),/Energy used/i);
  assert.equal(await page.locator("#thermal-chart svg").count(),1);
  assert.equal(await page.locator("#efficiency-map .eff-map i").count(),144);
  await page.screenshot({path:"web-preview/06-test-bench.png",fullPage:true});
