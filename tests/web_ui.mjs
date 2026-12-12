@@ -1,0 +1,57 @@
+import assert from "node:assert/strict";
+import {chromium} from "playwright";
+import {mkdir} from "node:fs/promises";
+const browser=await chromium.launch({headless:true});
+await mkdir("web-preview",{recursive:true});
+const page=await browser.newPage({viewport:{width:1440,height:1000},reducedMotion:"reduce",deviceScaleFactor:1});
+const errors=[];
+page.on("pageerror",e=>errors.push(String(e)));
+const url="http://127.0.0.1:8765";
+try{
+ await page.goto(url);
+ await page.locator("#home").waitFor({state:"visible"});
+ await page.screenshot({path:"web-preview/01-welcome.png",fullPage:true});
+ await page.getByRole("link",{name:"Start exploring"}).click();
+ await page.locator("#thrust").waitFor({state:"visible"});
+ assert.match(await page.locator("#thrust-value").innerText(),/^\d+\.\d$/);
+ await page.locator("#throttle").fill("0");
+ assert.equal(await page.locator("#thrust-value").innerText(),"0.0");
+ await page.locator("#throttle").fill("70");
+ assert(Number(await page.locator("#thrust-value").innerText())>0);
+ await page.locator("#thrust-compare").click();
+ assert.match(await page.locator("#thrust-comparison").innerText(),/35% throttle/);
+ await page.screenshot({path:"web-preview/02-thrust.png",fullPage:true});
+ await page.getByRole("link",{name:"Find where that energy comes from"}).click();
+ await page.locator("#inspect").waitFor({state:"visible"});
+ await page.locator('[data-part="motor"]').click();
+ assert.equal(await page.locator("#part-title").innerText(),"The motor");
+ await page.locator('[data-select-part="wires"]').click();
+ assert.equal(await page.locator("#part-title").innerText(),"The wires");
+ await page.locator("#shell-toggle").click();
+ assert.equal(await page.locator("#shell-toggle").getAttribute("aria-pressed"),"false");
+ await page.locator("#shell-toggle").click();
+ for(const name of ["battery","wires","esc","motor","propeller"])await page.locator('[data-select-part="'+name+'"]').click();
+ assert.match(await page.locator("#inspection-count").innerText(),/5 of 5/);
+ await page.screenshot({path:"web-preview/03-inspection.png",fullPage:true});
+ await page.getByRole("link",{name:"Discover where heat comes from"}).click();
+ await page.locator("#heat").waitFor({state:"visible"});
+ await page.getByLabel("Four times as much").check();
+ await page.locator("#double-current").click();
+ assert.equal(await page.locator("#heat-value").innerText(),"60.0");
+ assert.equal(await page.locator("#heat-ratio").innerText(),"4.00×");
+ assert.match(await page.locator("#heat-feedback").innerText(),/Correct!/);
+ await page.screenshot({path:"web-preview/04-heat.png",fullPage:true});
+ await page.goBack();
+ await page.locator("#inspect").waitFor({state:"visible"});
+ assert.match(await page.locator("#inspection-count").innerText(),/5 of 5/);
+ await page.setViewportSize({width:390,height:844});
+ for(const route of ["home","thrust","inspect","heat"]){
+  await page.goto(url+"/#"+route);
+  await page.locator("#"+route).waitFor({state:"visible"});
+  const dimensions=await page.evaluate(()=>({scroll:document.documentElement.scrollWidth,view:document.documentElement.clientWidth}));
+  assert(dimensions.scroll<=dimensions.view+1,route+" overflows on mobile: "+JSON.stringify(dimensions));
+  await page.screenshot({path:"web-preview/mobile-"+route+".png",fullPage:true});
+ }
+ assert.deepEqual(errors,[],"Uncaught browser errors");
+ console.log("Chromium checks passed: navigation, controls, part selection, heat prediction, back navigation and 390px responsive layout.");
+}finally{await browser.close();}
