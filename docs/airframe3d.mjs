@@ -112,8 +112,11 @@ export function renderFlight(canvas,s,diameter=.4318){
  for(let i=cx-3;i<=cx+11;i++)for(let j=cy-8;j<=cy+8;j++){const x=i*block,y=j*block;ground.push({v:[[x,y,0],[x+block,y,0],[x+block,y+block,0],[x,y+block,0]],c:(i+j)%2?"#a6b58a":"#aebd91",alpha:1});}
  drawFaces(ctx,p,ground,false);
  const strip=(a,b)=>({v:[[a,-16,.015],[b,-16,.015],[b,16,.015],[a,16,.015]],c:"#777d6c",alpha:1});
- const surface=[strip(-40,190),strip(runway.start,runway.end)];
- for(const [a,b] of [[-40,190],[runway.start,runway.end]])for(let x=a+12;x<b-8;x+=20)surface.push({v:[[x,-.55,.03],[x+8,-.55,.03],[x+8,.55,.03],[x,.55,.03]],c:"#faf1da",alpha:1});
+ const surface=[];
+ for(const [a,b] of [[-40,190],[runway.start,runway.end]]){
+  for(let x=a;x<b;x+=10)surface.push(strip(x,Math.min(x+10,b)));
+  for(let x=a+12;x<b-8;x+=20)surface.push({v:[[x,-.55,.03],[x+8,-.55,.03],[x+8,.55,.03],[x,.55,.03]],c:"#faf1da",alpha:1});
+ }
  drawFaces(ctx,p,surface,false);
  // Deterministic sparse trees provide recognizable depth and motion cues.
  const trees=[];
