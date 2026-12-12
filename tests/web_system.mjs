@@ -66,6 +66,7 @@ assert(recover.success,"Adjusted starter must still land");
 assert(recover.thermal.peak.motor>=60,"Historical violation must remain in debrief");
 console.log("Live recovery: warning triggered and cleared with actual control changes; course completed.");
 
+{
 const directConfig={...STARTER},direct=startFlight(directConfig);let red=false,cleared=false,thermalCleared=false,switched=false,changeTime=0;
 for(let i=0;i<12000&&!direct.done;i++){
  stepFlight(directConfig,direct,autopilot(directConfig,direct,24,1,switched?.30:.50),.025);
@@ -77,3 +78,5 @@ for(let i=0;i<12000&&!direct.done;i++){
 }
 assert(red&&cleared&&thermalCleared&&direct.success,"Direct cruise throttle must induce and clear current/thermal warnings and still land");
 console.log("Direct cruise power: electrical and thermal warning recovery passed; landing complete.");
+
+}

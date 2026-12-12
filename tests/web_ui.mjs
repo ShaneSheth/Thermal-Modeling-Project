@@ -112,7 +112,7 @@ try{
  await page.locator('[data-route="build"]').click();await page.locator("#fly-starter").click();await page.locator("#fly").waitFor({state:"visible"});
  await page.locator("#flight-start").click();await page.waitForFunction(()=>document.querySelector("#power-authority").textContent.includes("YOU HAVE POWER CONTROL"),{},{timeout:45000});
  await page.locator("#cruise-power").fill("70");await page.waitForFunction(()=>document.querySelector("#motor-current-row")?.dataset.alert==="critical",{},{timeout:10000});
- assert.equal(await page.locator("#cruise-power").locator("..").getAttribute("data-alert"),"critical");
+ assert.equal(await page.locator("#cruise-power").evaluate(el=>el.closest(".flight-control").dataset.alert),"critical");
  await page.locator("#cruise-power").fill("30");await page.waitForFunction(()=>!document.querySelector("#motor-current-row")?.dataset.alert,{},{timeout:10000});
  await page.locator("#flight-cooling").fill("300");assert.match(await page.locator("#control-experiment").textContent(),/Estimated immediate change/);
  await page.locator("#flight-reset").click();
