@@ -57,7 +57,7 @@ jobs:
           import fitz
           doc=fitz.open("Aircraft_Propulsion_Workshop_Full_Source_Code.pdf")
           assert len(doc)>20
-          assert len(doc.get_toc())==19, doc.get_toc()
+          assert len(doc.get_toc())==21, doc.get_toc()
           for i,p in enumerate(doc):
               assert p.get_text().strip(), i
               for b in p.get_text("blocks"):
