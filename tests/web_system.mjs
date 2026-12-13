@@ -1,11 +1,13 @@
 import assert from "node:assert/strict";
 import {spawnSync} from "node:child_process";
-import {DEFAULT,STARTER,point,mission,newState,advance,motorCurve} from "../docs/system.mjs";
-import {startFlight,stepFlight,autopilot} from "../docs/flight.mjs";
-import {airplaneFaces,GATES,geometry} from "../docs/airframe3d.mjs";
+import {DEFAULT,STARTER,point,mission,newState,advance,motorCurve} from "../docs/release-20261212-r2/system.mjs";
+import {startFlight,stepFlight,autopilot} from "../docs/release-20261212-r2/flight.mjs";
+import {airplaneFaces,GATES,geometry} from "../docs/release-20261212-r2/airframe3d.mjs";
 const rows=[];
 for(const [motor,battery,prop,esc] of [[1,1,1,1],[0,0,0,0],[2,2,2,2]])for(const [th,v,soc] of [[.8,0,1],[.72,24,.7],[.45,17,.4]])rows.push({motor,battery,prop,esc,th,v,soc});
-const py=spawnSync("python",["-c",`import json,sys
+const py=spawnSync("python",["-c",`import sys
+sys.path.insert(0,"tests/reference")
+import json,sys
 from propulsion import Choice,MOTORS,BATTERIES,PROPELLERS,solve_point
 rows=json.loads(sys.stdin.read())
 out=[]
@@ -50,7 +52,7 @@ assert.equal(auto.gate,GATES.length);
 assert(auto.lastPoint&&auto.peakCurrent>0);
 const rightTurn=startFlight(DEFAULT);stepFlight(DEFAULT,rightTurn,{throttle:.6,right:true},.1);assert(rightTurn.heading>0&&rightTurn.bank>0);
 
-import {assess} from "../docs/guidance.mjs";
+import {assess} from "../docs/release-20261212-r2/guidance.mjs";
 const live=startFlight(DEFAULT),p=point(DEFAULT,0,20);live.thermal.motor=65;assert(assess(DEFAULT,live,p).some(i=>i.id==="motor"&&i.controls.includes("flight-cooling")));live.thermal.motor=40;assert.equal(assess(DEFAULT,live,p).length,0);
 
 // Fly the starter until a real red motor warning, then use the actual available controls.

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import {spawnSync} from "node:child_process";
-import {staticPoint,batteryHeat} from "../docs/physics.mjs";
+import {staticPoint,batteryHeat} from "../docs/release-20261212-r2/physics.mjs";
 
 assert.equal(batteryHeat(25),15);
 assert.equal(batteryHeat(50),60);
@@ -19,7 +19,9 @@ for(const t of settings){
  last=p.thrust;
 }
 // Compare with the existing Python educational propulsion implementation.
-const py=spawnSync("python",["-c",`import json
+const py=spawnSync("python",["-c",`import sys
+sys.path.insert(0,"tests/reference")
+import json
 from propulsion import Choice,solve_point
 rows=[]
 for t in [0,.15,.35,.5,.7,1]:
