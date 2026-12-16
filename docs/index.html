@@ -49,7 +49,7 @@
 <div class="map-footer"><button data-screen="hangar" class="secondary">← BACK TO HANGAR</button><span>All jobs are available. Earn credits and unlock liveries.</span></div>
 </main>
 <main id="flight" class="screen">
-<div id="flight-top"><div class="hud-mission"><div class="eyebrow"><i></i> ACTIVE FLIGHT</div><h2 id="job-title">FREE FLIGHT</h2><p id="objective"></p><div id="job-progress"></div><div class="missionclock"><span>◷</span><b id="timer">00:00</b><span id="job-reward"></span></div></div><div class="top-controls"><button id="autopilot" class="hud-button">ASSIST ON</button><button id="camera" class="hud-button">CHASE</button><button id="pause" class="hud-button" aria-label="Pause">Ⅱ</button></div></div>
+<div id="flight-top"><div class="hud-mission"><div class="eyebrow"><i></i> ACTIVE FLIGHT</div><h2 id="job-title">FREE FLIGHT</h2><p id="objective"></p><div id="job-progress"></div><div class="missionclock"><span>◷</span><b id="timer">00:00</b><span id="job-reward"></span></div></div><div class="top-controls"><button id="autopilot" class="hud-button">ASSIST ON</button><button id="vent" class="hud-button">VENT SHUT</button><button id="camera" class="hud-button">CHASE</button><button id="pause" class="hud-button" aria-label="Pause">Ⅱ</button></div></div>
 <div class="minimap"><div class="minimap-title">SOLARA <span id="heading">N</span></div><canvas id="minimap" width="220" height="220" aria-label="Flight minimap"></canvas><div id="distance">—</div></div>
 <div id="alert" role="status"></div><div id="waypoint" hidden><div class="wp-symbol">◇</div><b id="wp-label"></b><span id="wp-distance"></span></div>
 <div id="flight-toast" role="status"></div>
@@ -62,5 +62,11 @@
 <div id="modal" class="modal" hidden role="dialog" aria-modal="true"><div class="modal-card" id="modal-card"></div></div>
 <div id="toast" role="status"></div>
 <noscript>This game needs JavaScript and a WebGL-capable browser.</noscript>
-<script type="module" src="./game-v1/game.js"></script>
+<script type="module">
+import('./game-v1/game.js').catch(error=>{
+  document.getElementById('loaderror').textContent='The game could not load. Check your internet connection and WebGL support, then reload. Details: '+error.message;
+  document.querySelector('.loadbar').hidden=true;
+  console.error(error);
+});
+</script>
 </body></html>

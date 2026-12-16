@@ -1,0 +1,25 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import {JOBS,QUESTIONS,BUILD_DEFAULT,buildRatings,startGame,stepGame,answerQuiz,grade,point,sanitizeBuild,dropCargo} from '../docs/game-v1/game-core.js';
+import {groundHeight} from '../docs/game-v1/terrain.js';
+assert.equal(fs.readFileSync('docs/game-v1/system.js','utf8'),fs.readFileSync('docs/release-20261212-r2/system.mjs','utf8'),'Physics equations must be identical');
+assert.equal(sanitizeBuild({motor:999,cooling:Infinity}).motor,1);
+assert.ok(Number.isFinite(groundHeight(20,30)));
+const configs=[BUILD_DEFAULT,{...BUILD_DEFAULT,cooling:3,battery:2,esc:2,prop:0},{...BUILD_DEFAULT,cooling:3,battery:2,esc:2,prop:1},{...BUILD_DEFAULT,cooling:3,esc:2,prop:1}];
+for(const c of configs){const r=buildRatings(c);assert.ok(Object.values(r.ratings).every(v=>Number.isFinite(v)&&v>=0&&v<=100));}
+for(const j of JOBS.filter(j=>j.id!=='free')){
+ let won=false;
+ for(const c of configs){
+  const s=startGame(c,j.id);s.vent=true;
+  for(let i=0;i<Math.ceil((j.limit+4)/.05)&&!s.done;i++){
+   if(s.pendingQuiz!==null)answerQuiz(s,QUESTIONS[s.pendingQuiz].correct);
+   stepGame(s,{},.05);
+  }
+  console.log(j.id,'build',c.battery,c.prop,c.esc,c.cooling,'result',s.done,s.success,s.reason,'gates',s.gate+'/'+j.targets.length,'t',s.thermal.time.toFixed(1),'soc',s.thermal.soc.toFixed(3),'peak',Math.max(...Object.values(s.thermal.peak)).toFixed(1),'pos',s.x.toFixed(0),s.z.toFixed(0),s.y.toFixed(0));
+  assert.ok(Number.isFinite(s.thermal.wh)&&s.thermal.soc>=0&&s.thermal.soc<=1);
+  if(s.success){won=true;assert.equal(s.gate,j.targets.length);assert.ok(grade(s).coins>0);break}
+ }
+ assert.ok(won,'At least one stock build must complete '+j.id);
+}
+const free=startGame(BUILD_DEFAULT,'free');stepGame(free,{turn:1,climb:0},.025);assert.equal(free.assist,false);assert.equal(dropCargo(free),false);
+console.log('Game core passed: source parity, build ratings, all five jobs and manual steering.');

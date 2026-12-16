@@ -1,0 +1,49 @@
+name: Validate SKYBOUND game preview
+on:
+  push:
+    branches: [game-rebuild]
+  workflow_dispatch:
+jobs:
+  core:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Syntax and original physics parity
+        run: |
+          for f in docs/game-v1/*.js; do node --check "$f"; done
+          node tests/game_core.mjs
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install test browser and pinned renderer
+        run: |
+          npm install --no-save --no-package-lock three@0.160.1 playwright
+          npx playwright install --with-deps chromium
+      - name: Exercise the game and capture screens
+        run: |
+          python -m http.server 8765 --directory docs >/tmp/skybound-server.log 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          for i in $(seq 1 20); do curl --silent --fail http://127.0.0.1:8765/ >/dev/null && break; sleep 1; done
+          node tests/game_browser.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: skybound-game-screenshots
+          path: game-preview/
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: skybound-preview-site
+          path: |
+            docs/index.html
+            docs/game-v1/

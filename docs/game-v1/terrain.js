@@ -10,8 +10,10 @@ export function groundHeight(x,z){
  // Flat, gently raised districts for roads, runway and landing zones.
  const flat=Math.max(bump(x,z,300,310,680,670),bump(x,z,-480,-790,340,390),bump(x,z,690,-680,270,240),bump(x,z,970,480,180,180));
  h=h*(1-smooth(.40,.75,flat))+7*smooth(.40,.75,flat);
+ const urban=(1-smooth(760,800,Math.max(Math.abs(x-350)*1.9,Math.abs(z-350)*1.9)));h=h*(1-urban)+7*urban;
  const edge=smooth(.88,1.045,r/coast);
  h=h*(1-edge)-12*edge;
  const islet=Math.hypot((x-1260)/235,(z+930)/190);
- return Math.max(h,26*(1-smooth(.13,.94,islet))-9);
+ const airstrip=1-smooth(1,1.2,Math.max(Math.abs(x+480)/157,Math.abs(z+790)/230));
+ return Math.max(h,26*(1-smooth(.13,.94,islet))-9,-10+17*airstrip);
 }

@@ -264,11 +264,24 @@ function lighting(scene,hangar=false){
  if(hangar){const rim=new T.DirectionalLight('#7dc7ff',2.4);rim.position.set(12,7,-11);scene.add(rim)}
  return sun;
 }
+// Combine repeated static geometry into draw-call-efficient instances.
+function batchStatic(root,exclude=[]){
+ root.updateMatrixWorld(true);const bins=new Map(),blocked=new Set(exclude);
+ root.traverse(o=>{
+  if(!o.isMesh||o.isInstancedMesh||(o.geometry!==commonBox&&o.geometry!==commonSphere)||o.material.transparent)return;
+  let ancestor=o;while(ancestor){if(blocked.has(ancestor))return;ancestor=ancestor.parent}
+  const key=[o.geometry.uuid,o.material.uuid,o.castShadow,o.receiveShadow].join('|');
+  if(!bins.has(key))bins.set(key,[]);bins.get(key).push(o);
+ });
+ for(const meshes of bins.values()){if(meshes.length<3)continue;const a=meshes[0],inst=new T.InstancedMesh(a.geometry,a.material,meshes.length);inst.castShadow=a.castShadow;inst.receiveShadow=a.receiveShadow;
+  meshes.forEach((m,i)=>{inst.setMatrixAt(i,m.matrixWorld);m.removeFromParent()});inst.instanceMatrix.needsUpdate=true;inst.computeBoundingSphere();root.add(inst);
+ }
+}
 export function createVisuals(host,test=false){
  const renderer=new T.WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance',preserveDrawingBuffer:test});
  renderer.setPixelRatio(Math.min(devicePixelRatio,test?1:1.6));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=!test;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;host.appendChild(renderer.domElement);
- const scene=new T.Scene();scene.fog=new T.FogExp2('#c8dfe7',.00036);const sun=lighting(scene);makeSky(scene);const water=makeWater(scene);makeTerrain(scene);makeRoads(scene);const city=makeCity(scene);makeNature(scene);makeAirport(scene);makeHarbor(scene);makeOutposts(scene);
- const hangar=new T.Scene();lighting(hangar,true);makeHangar(hangar);
+ const scene=new T.Scene();scene.fog=new T.FogExp2('#c8dfe7',.00036);const sun=lighting(scene);makeSky(scene);const water=makeWater(scene);makeTerrain(scene);makeRoads(scene);const city=makeCity(scene);makeNature(scene);makeAirport(scene);makeHarbor(scene);makeOutposts(scene);batchStatic(scene,city.cars.map(c=>c.mesh));
+ const hangar=new T.Scene();lighting(hangar,true);makeHangar(hangar);batchStatic(hangar);
  const plane=aircraft(),garage=aircraft();scene.add(plane.mesh);hangar.add(garage.mesh);garage.mesh.position.y=1.77;
  const camera=new T.PerspectiveCamera(60,innerWidth/innerHeight,.25,7800);const hc=new T.PerspectiveCamera(42,innerWidth/innerHeight,.1,150);const pos=new T.Vector3(),focus=new T.Vector3(),fwd=new T.Vector3();let current='home',angle=.73,pitch=.32,zoom=17.5,drag=null,manualOrbit=0,lastSkin=-1,lastCfg='';
  const ringGroup=new T.Group();scene.add(ringGroup);const ringMat=new T.MeshBasicMaterial({color:'#ffe48b',transparent:true,opacity:.88});
@@ -276,7 +289,7 @@ export function createVisuals(host,test=false){
  const markerBeam=new T.Mesh(new T.CylinderGeometry(2.0,6.0,85,12,1,true),new T.MeshBasicMaterial({color:'#ffc94e',transparent:true,opacity:.15,depthWrite:false,side:T.DoubleSide}));scene.add(markerBeam);ringGroup.visible=markerBeam.visible=false;
  let targetObj=null;
  function target(t){targetObj=t;if(t){ringGroup.position.set(t.x,t.y,t.z);ringGroup.visible=true;markerBeam.position.set(t.x,t.y-36,t.z);markerBeam.visible=t.kind==='drop';if(t.kind==='drop'){ringGroup.rotation.x=Math.PI/2;ringGroup.scale.setScalar(1.2)}else{ringGroup.rotation.set(0,0,0);ringGroup.scale.setScalar(1)}}else ringGroup.visible=markerBeam.visible=false}
- function resize(){renderer.setSize(innerWidth,innerHeight);camera.clearViewOffset();camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();hc.aspect=camera.aspect;hc.updateProjectionMatrix()}
+ function resize(){renderer.setSize(innerWidth,innerHeight);camera.clearViewOffset();camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();hc.aspect=camera.aspect;hc.updateProjectionMatrix();if(current==='home')camera.setViewOffset(innerWidth,innerHeight,-innerWidth*(innerWidth>700?.19:.08),0,innerWidth,innerHeight)}
  addEventListener('resize',resize);
  renderer.domElement.addEventListener('pointerdown',e=>{if(current!=='hangar')return;drag={x:e.clientX,y:e.clientY};renderer.domElement.setPointerCapture(e.pointerId);manualOrbit=Date.now()+7000});
  renderer.domElement.addEventListener('pointermove',e=>{if(!drag)return;angle-=(e.clientX-drag.x)*.008;pitch=clamp(pitch+(e.clientY-drag.y)*.006,.10,.85);drag={x:e.clientX,y:e.clientY}});
@@ -301,7 +314,7 @@ export function createVisuals(host,test=false){
    // Live rendered title scene, not a static splash picture.
    plane.mesh.visible=true;const a=.15*Math.sin(time*.16),x=210+Math.sin(time*.055)*34,z=130+Math.cos(time*.055)*28,y=138+Math.sin(time*.75)*2;
    plane.mesh.position.set(x,y,z);plane.mesh.rotation.set(-.04+Math.sin(time*.8)*.025,Math.PI+.22,-.16+Math.sin(time*.6)*.055,'YXZ');plane.spin(dt,3500);
-   camera.position.set(x-11+Math.sin(a)*6,y+3.2,z-14);camera.lookAt(x,y-.4,z+5);
+   camera.position.set(x-8.2+Math.sin(a)*3,y+3.0,z-10.2);camera.lookAt(x,y-.6,z+4);
   }
   sun.target.position.copy(plane.mesh.position);sun.position.copy(plane.mesh.position).add(new T.Vector3(-210,340,120));sun.target.updateMatrixWorld();
   renderer.render(scene,camera);
