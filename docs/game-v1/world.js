@@ -2,24 +2,9 @@
 // The displayed aircraft is a stylized game asset, not a scaled engineering CAD model.
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js';
 export {T};
-export const EXTENT=1500;
-export const LANDMARKS={home:{x:-480,z:-790,label:'Solara Airfield'},city:{x:310,z:310,label:'Palm City'},harbor:{x:970,z:480,label:'Sunport'},mountain:{x:-730,z:660,label:'Pine Ridge'},desert:{x:690,z:-680,label:'Redstone Flats'},island:{x:1260,z:-930,label:'Beacon Isle'}};
+import {EXTENT,LANDMARKS,clamp,smooth,bump,groundHeight} from './terrain.js';
+export {EXTENT,LANDMARKS,groundHeight};
 export const obstacles=[];
-const clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
-const smooth=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)};
-function bump(x,z,cx,cz,sx,sz){return Math.exp(-((x-cx)/sx)**2-((z-cz)/sz)**2)}
-export function groundHeight(x,z){
- const ang=Math.atan2(z/1130,x/1290),r=Math.hypot(x/1290,z/1130);
- const coast=1+.045*Math.sin(ang*5+.3)+.035*Math.cos(ang*9-1);
- let h=3+11*Math.sin(x*.006)*Math.cos(z*.005)+8*Math.sin(z*.011+x*.003)+148*bump(x,z,-750,650,310,340)+92*bump(x,z,-900,210,240,360)+38*bump(x,z,640,-680,380,190);
- // Flat, gently raised districts for roads, runway and landing zones.
- const flat=Math.max(bump(x,z,300,310,680,670),bump(x,z,-480,-790,340,390),bump(x,z,690,-680,270,240),bump(x,z,970,480,180,180));
- h=h*(1-smooth(.40,.75,flat))+7*smooth(.40,.75,flat);
- const edge=smooth(.88,1.045,r/coast);
- h=h*(1-edge)-12*edge;
- const islet=Math.hypot((x-1260)/235,(z+930)/190);
- return Math.max(h,26*(1-smooth(.13,.94,islet))-9);
-}
 function landColor(x,z,h){
  if(h<1)return new T.Color('#cfb583');
  if(h<5)return new T.Color('#e9cb8b');
@@ -58,7 +43,7 @@ function makeSky(scene){
  const sky=new T.Mesh(new T.SphereGeometry(4400,40,24),new T.ShaderMaterial({
  side:T.BackSide,depthWrite:false,uniforms:{top:{value:new T.Color('#3b91d6')},horizon:{value:new T.Color('#d5e7ec')},sun:{value:new T.Vector3(-.48,.72,.4).normalize()}},
  vertexShader:'varying vec3 vDir; void main(){vDir=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
- fragmentShader:'varying vec3 vDir; uniform vec3 top; uniform vec3 horizon; uniform vec3 sun; void main(){vec3 d=normalize(vDir);float h=max(d.y,0.);vec3 col=mix(horizon,top,pow(h,.53));float s=pow(max(dot(d,sun),0.),30.);col+=vec3(1.,.71,.35)*s*.22;col=mix(col,vec3(1.,.96,.78),smoothstep(.9991,.9996,dot(d,sun)));gl_FragColor=vec4(col,1.); #include <tonemapping_fragment>\n#include <colorspace_fragment>\n}'
+ fragmentShader:'varying vec3 vDir; uniform vec3 top; uniform vec3 horizon; uniform vec3 sun; void main(){vec3 d=normalize(vDir);float h=max(d.y,0.);vec3 col=mix(horizon,top,pow(h,.53));float s=pow(max(dot(d,sun),0.),30.);col+=vec3(1.,.71,.35)*s*.22;col=mix(col,vec3(1.,.96,.78),smoothstep(.9991,.9996,dot(d,sun)));gl_FragColor=vec4(col,1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}'
  }));sky.renderOrder=-10;scene.add(sky);
  const cloud=mat('#ffffff',1),shade=mat('#e1ecf1',1),random=rng(13);
  const cloudGroup=new T.Group();scene.add(cloudGroup);
@@ -68,7 +53,7 @@ function makeSky(scene){
  return cloudGroup;
 }
 function makeWater(scene){
- const material=new T.ShaderMaterial({uniforms:{time:{value:0},shallow:{value:new T.Color('#55bac0')},deep:{value:new T.Color('#216d9b')},extent:{value:1400}},vertexShader:'varying vec3 vP; void main(){vP=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.);}',fragmentShader:'varying vec3 vP;uniform float time;uniform vec3 shallow;uniform vec3 deep;uniform float extent;void main(){float r=length(vP.xz/vec2(1290.,1130.));float k=smoothstep(.9,1.85,r);vec3 c=mix(shallow,deep,k);float w=sin(vP.x*.043+vP.z*.016+time*.9)*sin(vP.z*.053-vP.x*.019-time*.65);float w2=sin(vP.x*.091+vP.z*.075-time*.7);c+=vec3(.08,.13,.13)*w*.18+vec3(.14,.18,.16)*pow(max(w*w2,0.),7.)*.6;float haze=smoothstep(1400.,3800.,distance(cameraPosition.xz,vP.xz));c=mix(c,vec3(.52,.69,.74),haze*.7);gl_FragColor=vec4(c,1.); #include <tonemapping_fragment>\n#include <colorspace_fragment>\n}'});
+ const material=new T.ShaderMaterial({uniforms:{time:{value:0},shallow:{value:new T.Color('#55bac0')},deep:{value:new T.Color('#216d9b')},extent:{value:1400}},vertexShader:'varying vec3 vP; void main(){vP=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.);}',fragmentShader:'varying vec3 vP;uniform float time;uniform vec3 shallow;uniform vec3 deep;uniform float extent;void main(){float r=length(vP.xz/vec2(1290.,1130.));float k=smoothstep(.9,1.85,r);vec3 c=mix(shallow,deep,k);float w=sin(vP.x*.043+vP.z*.016+time*.9)*sin(vP.z*.053-vP.x*.019-time*.65);float w2=sin(vP.x*.091+vP.z*.075-time*.7);c+=vec3(.08,.13,.13)*w*.18+vec3(.14,.18,.16)*pow(max(w*w2,0.),7.)*.6;float haze=smoothstep(1400.,3800.,distance(cameraPosition.xz,vP.xz));c=mix(c,vec3(.52,.69,.74),haze*.7);gl_FragColor=vec4(c,1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}'});
  const o=new T.Mesh(new T.PlaneGeometry(10000,10000),material);o.rotation.x=-Math.PI/2;o.position.y=.1;scene.add(o);return material;
 }
 function makeTerrain(scene){
@@ -153,6 +138,23 @@ function textTexture(str,background='#47545d',color='#f1e7c7'){
  return texture((c,w,h)=>{c.fillStyle=background;c.fillRect(0,0,w,h);c.strokeStyle='#fff7d173';c.lineWidth=4;c.strokeRect(6,6,w-12,h-12);c.fillStyle=color;c.font='bold 38px Arial';c.textAlign='center';c.textBaseline='middle';c.fillText(str,w/2,h/2,w-18)},512,96);
 }
 function sign(g,str,w,h,x,y,z,rot=0){const m=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map:textTexture(str),side:T.DoubleSide}));m.position.set(x,y,z);m.rotation.y=rot;g.add(m);return m}
+function makeRoads(scene){
+ const group=new T.Group();scene.add(group);
+ const paths=[
+ [[-480,-790],[-260,-550],[-190,-170],[0,100]],
+ [[710,305],[825,360],[970,480]],
+ [[-20,410],[-200,500],[-430,600],[-730,660]],
+ [[500,-10],[565,-240],[610,-450],[690,-680]]
+ ];
+ for(const route of paths)for(let i=1;i<route.length;i++){
+ const [ax,az]=route[i-1],[bx,bz]=route[i],n=Math.ceil(Math.hypot(bx-ax,bz-az)/15);
+ for(let j=0;j<n;j++){const f=j/n,g=(j+1)/n,x1=ax+(bx-ax)*f,z1=az+(bz-az)*f,x2=ax+(bx-ax)*g,z2=az+(bz-az)*g;
+ const y1=groundHeight(x1,z1)+.35,y2=groundHeight(x2,z2)+.35,dx=x2-x1,dy=y2-y1,dz=z2-z1,len=Math.hypot(dx,dy,dz);
+ const o=box(group,9,.4,len+.7,(x1+x2)/2,(y1+y2)/2,(z1+z2)/2,asphalt,false);o.rotation.y=Math.atan2(dx,dz);o.rotateX(-Math.atan2(dy,Math.hypot(dx,dz)));
+ if(j%2===0){const l=box(group,.55,.05,len*.55,o.position.x,o.position.y+.24,o.position.z,white,false);l.rotation.copy(o.rotation)}
+ }
+ }
+}
 function makeAirport(scene){
  const g=new T.Group();scene.add(g);const {x,z}=LANDMARKS.home,y=7.6;
  surface(g,280,430,x,z,mat('#8ea465'),y-.2);surface(g,32,360,x,z,asphalt,y+.3);surface(g,17,350,x+75,z,asphalt,y+.32);surface(g,110,18,x+38,z-145,asphalt,y+.32);surface(g,110,18,x+38,z+145,asphalt,y+.32);surface(g,115,120,x+138,z+50,concrete,y+.32);
@@ -265,7 +267,7 @@ function lighting(scene,hangar=false){
 export function createVisuals(host,test=false){
  const renderer=new T.WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance',preserveDrawingBuffer:test});
  renderer.setPixelRatio(Math.min(devicePixelRatio,test?1:1.6));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=!test;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;host.appendChild(renderer.domElement);
- const scene=new T.Scene();scene.fog=new T.FogExp2('#c8dfe7',.00036);const sun=lighting(scene);makeSky(scene);const water=makeWater(scene);makeTerrain(scene);const city=makeCity(scene);makeNature(scene);makeAirport(scene);makeHarbor(scene);makeOutposts(scene);
+ const scene=new T.Scene();scene.fog=new T.FogExp2('#c8dfe7',.00036);const sun=lighting(scene);makeSky(scene);const water=makeWater(scene);makeTerrain(scene);makeRoads(scene);const city=makeCity(scene);makeNature(scene);makeAirport(scene);makeHarbor(scene);makeOutposts(scene);
  const hangar=new T.Scene();lighting(hangar,true);makeHangar(hangar);
  const plane=aircraft(),garage=aircraft();scene.add(plane.mesh);hangar.add(garage.mesh);garage.mesh.position.y=1.77;
  const camera=new T.PerspectiveCamera(60,innerWidth/innerHeight,.25,7800);const hc=new T.PerspectiveCamera(42,innerWidth/innerHeight,.1,150);const pos=new T.Vector3(),focus=new T.Vector3(),fwd=new T.Vector3();let current='home',angle=.73,pitch=.32,zoom=17.5,drag=null,manualOrbit=0,lastSkin=-1,lastCfg='';
@@ -310,7 +312,7 @@ export function createVisuals(host,test=false){
 let mapBase=null;
 function baseMap(){
  if(mapBase)return mapBase;const c=document.createElement('canvas');c.width=c.height=500;const ctx=c.getContext('2d');const img=ctx.createImageData(500,500),col=new T.Color();
- for(let j=0;j<500;j++)for(let i=0;i<500;i++){let x=(i/500*2-1)*EXTENT,z=(1-j/500*2)*EXTENT,h=groundHeight(x,z);if(h<.5){col.set('#5098b4');col.lerp(new T.Color('#70b9c5'),smooth(-12,.5,h))}else{col.copy(landColor(x,z,h));col.convertLinearToSRGB();if(h>30&&Math.abs(h%20)<2)col.multiplyScalar(.87)}const a=(j*500+i)*4;img.data[a]=clamp(col.r*255,0,255);img.data[a+1]=clamp(col.g*255,0,255);img.data[a+2]=clamp(col.b*255,0,255);img.data[a+3]=255}
+ for(let j=0;j<500;j++)for(let i=0;i<500;i++){let x=(i/500*2-1)*EXTENT,z=(1-j/500*2)*EXTENT,h=groundHeight(x,z);if(h<.5){col.set('#5098b4');col.lerp(new T.Color('#70b9c5'),smooth(-12,.5,h));col.convertLinearToSRGB()}else{col.copy(landColor(x,z,h));col.convertLinearToSRGB();if(h>30&&Math.abs(h%20)<2)col.multiplyScalar(.87)}const a=(j*500+i)*4;img.data[a]=clamp(col.r*255,0,255);img.data[a+1]=clamp(col.g*255,0,255);img.data[a+2]=clamp(col.b*255,0,255);img.data[a+3]=255}
  ctx.putImageData(img,0,0);const px=x=>(x/EXTENT+1)*250,py=z=>(1-z/EXTENT)*250;
  ctx.strokeStyle='#efe4bb';ctx.lineWidth=2.3;ctx.lineCap='round';
  function road(pts){ctx.beginPath();pts.forEach(([x,z],i)=>i?ctx.lineTo(px(x),py(z)):ctx.moveTo(px(x),py(z)));ctx.stroke()}
