@@ -264,6 +264,27 @@ function registration(g,text,origin,along,up,size,m){
   beam(g,pt(x1,y1),pt(x2,y2),size*.052,m);
  }
 }
+// The upper-wing decal is a set of thin, tessellated paint strokes projected onto
+// the airfoil surface. Local -X is reading-right when viewed along aircraft +Z.
+function wingRegistration(g,stations,side,m){
+ const letterSize=.35,spacing=letterSize*.83,width=letterSize*.64,positions=[],indices=[];
+ function height(x,z){
+  const a=Math.abs(x);let j=0;while(j<stations.length-2&&a>Math.abs(stations[j+1][0]))j++;
+  const A=stations[j],B=stations[j+1],t=clamp((a-Math.abs(A[0]))/(Math.abs(B[0])-Math.abs(A[0])),0,1);
+  const interp=k=>A[k]+(B[k]-A[k])*t,chord=interp(2),u=clamp(.5-(z-interp(1))/chord,0,1);
+  const yt=5*(.2969*Math.sqrt(u)-.126*u-.3516*u*u+.2843*u**3-.1036*u**4);
+  return interp(3)+yt*interp(4)*2+.032;
+ }
+ const txt='AME310';
+ for(let i=0;i<txt.length;i++)for(const [x1,y1,x2,y2] of LETTERS[txt[i]]){
+  const px=v=>side*2.17-((i-(txt.length-1)/2)*spacing+(v-.5)*width),pz=v=>-.13+(v-.5)*letterSize;
+  const ax=px(x1),az=pz(y1),bx=px(x2),bz=pz(y2),dx=bx-ax,dz=bz-az,len=Math.hypot(dx,dz),wx=-dz/len*.016,wz=dx/len*.016;
+  const steps=Math.max(2,Math.ceil(len/.045)),start=positions.length/3;
+  for(let k=0;k<=steps;k++){const f=k/steps,x=ax+dx*f,z=az+dz*f;for(const sign of [-1,1]){const xx=x+wx*sign,zz=z+wz*sign;positions.push(xx,height(xx,zz),zz)}if(k<steps){const j=start+k*2;indices.push(j,j+2,j+1,j+1,j+2,j+3)}}
+ }
+ const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(positions,3));geo.setIndex(indices);geo.computeVertexNormals();
+ const decal=new T.Mesh(geo,m);decal.material.side=T.DoubleSide;decal.castShadow=false;g.add(decal);
+}
 function aircraft(){
  const g=new T.Group(),body=mat('#f7ad38',.28,.24),wing=mat('#eee6d6',.37,.18),accent=mat('#294d68',.33,.18),glass=mat('#234b64',.19,.58),rubber=mat('#242b31'),metal=mat('#b9c9ca',.27,.76),dark=mat('#28353b',.55,.12);
  body.side=wing.side=accent.side=T.DoubleSide;
@@ -271,31 +292,28 @@ function aircraft(){
  // Lengthened single-engine utility aircraft: tapered tail cone, sculpted cabin,
  // panelized glazing, a separate cowling, and tricycle landing gear.
  add(fuselageGeo([[-3.22,.035,.04,.16],[-2.92,.16,.16,.12],[-2.42,.26,.24,.08],[-1.65,.38,.37,.035],[-.95,.53,.60,.07],[-.48,.59,.66,.10],[.22,.61,.65,.085],[.93,.57,.54,.015],[1.48,.49,.46,-.025],[2.15,.44,.42,-.035],[2.40,.35,.35,-.025],[2.47,.05,.05,-.015]],40),body);
- // Raised opaque cabin roof and independent curved windows, with body-colored pillars.
- add(fuselageGeo([[-1.52,.12,.06,.43],[-1.18,.34,.17,.59],[-.72,.46,.25,.70],[.04,.46,.26,.70],[.68,.40,.18,.59],[1.03,.22,.08,.46],[1.17,.03,.02,.39]],36),body);
- const windowGeo=(points)=>{
-  const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(points.flat(),3));geo.setIndex([0,1,2,0,2,3]);geo.computeVertexNormals();return geo
- };
- glass.side=T.DoubleSide;
+ // Cabin panels share one curved skin rather than intersecting the fuselage.
+ // Separate indexed meshes keep the windows visible in compatibility graphics.
+ const cabinRings=[[-1.52,.12,.06,.43],[-1.12,.34,.18,.59],[-1.04,.37,.205,.63],[-.39,.465,.28,.70],[-.31,.465,.28,.70],[.33,.445,.27,.68],[.42,.425,.25,.65],[1.02,.23,.13,.52],[1.17,.035,.025,.45]];
+ const cabinPositions=[],solidIndices=[],glassIndices=[],n=48;
+ cabinRings.forEach(([z,rx,ry,y])=>{for(let i=0;i<n;i++){const a=i/n*2*Math.PI;cabinPositions.push(Math.cos(a)*rx,y+Math.sin(a)*ry,z)}});
+ for(let j=0;j<cabinRings.length-1;j++)for(let i=0;i<n;i++){
+  const theta=(i+.5)*2*Math.PI/n,side=(theta>.10&&theta<1.09)||(theta>Math.PI-1.09&&theta<Math.PI-.10);
+  const windshield=theta>.27&&theta<Math.PI-.27&&Math.abs(theta-Math.PI/2)>.085;
+  const glazed=((j===2||j===4)&&side)||(j===6&&windshield);
+  const a=j*n+i,b=j*n+(i+1)%n;(glazed?glassIndices:solidIndices).push(a,b,a+n,b,b+n,a+n);
+ }
+ const cabinMesh=(indices,m)=>{const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(cabinPositions,3));geo.setIndex(indices);geo.computeVertexNormals();add(geo,m)};
+ glass.side=T.DoubleSide;cabinMesh(solidIndices,body);cabinMesh(glassIndices,glass);
  for(const side of [-1,1]){
-  // Four-sided side glazing follows the cabin's shoulder; dark windshield wraps forward.
   const x=side;
-  add(windowGeo([[x*.43,.74,-1.02],[x*.50,.76,-.37],[x*.58,.48,-.37],[x*.48,.44,-1.02]]),glass);
-  add(windowGeo([[x*.50,.78,-.27],[x*.48,.77,.34],[x*.555,.47,.45],[x*.585,.47,-.27]]),glass);
-  add(windowGeo([[x*.46,.79,.39],[x*.10,.93,.45],[x*.06,.49,1.13],[x*.48,.47,.82]]),glass);
-  const trimMat=accent;
-  beam(g,[x*.49,.46,-1.12],[x*.55,.46,.80],.024,trimMat);
-  beam(g,[x*.49,.77,-.32],[x*.58,.47,-.32],.024,body);
-  beam(g,[x*.45,.78,.38],[x*.55,.47,.48],.024,body);
-  beam(g,[x*.43,.74,-1.03],[x*.49,.44,-1.05],.018,body);
-  // Door outline and polished latch, separate exhaust/cooling vents.
-  beam(g,[x*.59,.43,-.28],[x*.60,-.29,-.30],.012,dark);
-  beam(g,[x*.56,.44,.50],[x*.56,-.29,.48],.012,dark);
-  beam(g,[x*.60,-.29,-.30],[x*.56,-.29,.48],.011,dark);
+  beam(g,[x*.43,.49,-1.12],[x*.55,.47,.80],.016,accent);
+  beam(g,[x*.59,.43,-.28],[x*.60,-.29,-.30],.009,dark);
+  beam(g,[x*.56,.44,.50],[x*.56,-.29,.48],.009,dark);
+  beam(g,[x*.60,-.29,-.30],[x*.56,-.29,.48],.009,dark);
   box(g,.022,.045,.15,x*.612,.24,-.20,metal,false);
   for(let j=0;j<4;j++)box(g,.024,.07,.12,x*.475,.03,1.32+j*.15,dark,false);
  }
- beam(g,[0,.935,.44],[0,.49,1.15],.017,body);
  // A lower fuselage cheatline and narrow metallic firewall seam.
  add(fuselageGeo([[-2.75,.185,.09,.025],[-1.55,.402,.15,-.15],[-.75,.575,.17,-.22],[.25,.61,.16,-.18],[1.15,.54,.14,-.17],[1.82,.455,.12,-.16]],32),accent);
  for(let side of [-1,1]){
@@ -317,7 +335,7 @@ function aircraft(){
   beam(g,[side*3.6,.25,-.68],[side*3.6,.25,-1.05],.014,dark);
   beam(g,[side*1.15,.095,.84],[side*3.57,.212,.14],.017,accent);
   // Registration mark painted onto the upper wing, readable from above.
-  registration(g,'AME310',[side*2.17,.255,-.13],[-1,0,0],[0,0,1],.35,dark);
+  wingRegistration(g,stations,side,dark);
   for(let i=0;i<3;i++)box(g,.021,.08,.26,side*.53,.01,1.4-i*.22,dark,false);
  }
  // Vertical tail, rounded rudder and tail-wheel.
@@ -342,7 +360,7 @@ function aircraft(){
  const disk=new T.Mesh(new T.CircleGeometry(1.58,48),new T.MeshBasicMaterial({color:'#f3f8e8',transparent:true,opacity:.1,depthWrite:false,side:T.DoubleSide}));disk.position.z=2.55;g.add(disk);disk.visible=false;
  const motorRing=cyl(g,.42,.42,.12,0,-.025,2.31,dark,32);motorRing.rotation.x=Math.PI/2;
  const inlet=ball(g,.24,.08,.06,0,-.26,2.39,dark,false);
- return {mesh:g,prop,disk,body,wing,accent,glass,cowling,inlet,motorRing,paint(i){const p=PAINTS[i]||PAINTS[0];body.color.set(p.body);wing.color.set(p.wing);accent.color.set(p.accent);glass.color.set(p.canopy).multiplyScalar(.62)},configure(c){prop.scale.setScalar(.87+c.prop*.13);disk.scale.setScalar(.87+c.prop*.13);cowling.scale.x=c.motor===2?1.1:c.motor===0?.92:1;inlet.scale.x=.24*(.7+c.cooling*.35)},spin(dt,rpm){prop.rotation.z+=dt*Math.min(42,Math.max(0,rpm*.018));disk.visible=rpm>1000;disk.material.opacity=Math.min(.18,rpm/28000);prop.visible=rpm<6000||Math.floor(prop.rotation.z*3)%2===0}};
+ return {mesh:g,prop,disk,body,wing,accent,glass,cowling,inlet,motorRing,paint(i){const p=PAINTS[i]||PAINTS[0];body.color.set(p.body);wing.color.set(p.wing);accent.color.set(p.accent);glass.color.set(p.canopy).multiplyScalar(.78)},configure(c){prop.scale.setScalar(.87+c.prop*.13);disk.scale.setScalar(.87+c.prop*.13);cowling.scale.x=c.motor===2?1.1:c.motor===0?.92:1;inlet.scale.x=.24*(.7+c.cooling*.35)},spin(dt,rpm){prop.rotation.z+=dt*Math.min(42,Math.max(0,rpm*.018));disk.visible=rpm>1000;disk.material.opacity=Math.min(.18,rpm/28000);prop.visible=rpm<6000||Math.floor(prop.rotation.z*3)%2===0}};
 }
 function makeHangar(scene){
  scene.background=new T.Color('#182f3f');scene.fog=new T.Fog('#172b3b',25,80);
