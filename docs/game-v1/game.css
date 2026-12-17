@@ -68,3 +68,5 @@ kbd{display:inline-block;font:700 10px/1.2 var(--font);padding:3px 5px;border:1p
  #tour-card{padding:15px}#tour-card h3{font-size:28px}#tour-card p{font-size:13px}
 }
 @media(max-height:650px) and (min-width:701px){.map-layout{top:151px;bottom:55px}.mission-detail{padding:9px}.mission-detail h3{font-size:23px}.mission-detail p{margin:5px 0;font-size:12px}.mission-detail .primary{margin-top:7px;padding:8px}.mission-tip{font-size:11px!important}.mission-tags{margin:4px 0!important}.guide-heading .primary{position:static}}
+
+.map-frame{align-items:stretch}.map-head,.map-legend{width:100%}

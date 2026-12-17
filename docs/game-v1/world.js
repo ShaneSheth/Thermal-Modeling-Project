@@ -200,7 +200,7 @@ function wingGeo(stations){
  for(const [x,z,chord,y,thick] of stations){
   for(let i=0;i<n;i++){const t=i/n*2*Math.PI,u=(1-Math.cos(t))/2;
    const yt=5*(.2969*Math.sqrt(u)-.126*u-.3516*u*u+.2843*u*u*u-.1036*u*u*u*u);
-   pos.push(x,y+Math.sign(Math.sin(t))*yt*thick*7.5,z+chord*(.5-u));
+   pos.push(x,y+Math.sign(Math.sin(t))*yt*thick*2,z+chord*(.5-u));
   }
  }
  for(let j=0;j<stations.length-1;j++)for(let i=0;i<n;i++){const a=j*n+i,b=j*n+(i+1)%n;idx.push(a,b,a+n,b,b+n,a+n)}
@@ -258,10 +258,9 @@ function aircraft(){
   beam(g,[side*2.68,.17,-.88],[side*2.68,.18,-1.04],.013,dark);
   beam(g,[side*1.25,.10,-.78],[side*1.25,.12,-.97],.013,dark);
   beam(g,[side*3.6,.25,-.68],[side*3.6,.25,-1.05],.014,dark);
-  const stripe=box(g,.85,.018,.11,side*2.85,.205,.25,accent,false);stripe.rotation.y=side*.14;
+  beam(g,[side*1.15,.095,.84],[side*3.57,.212,.14],.017,accent);
   // Registration mark painted onto the upper wing, readable from above.
-  if(side===1)registration(g,'AME310',[2.15,.239,-.20],[1,0,0],[0,0,1],.36,dark);
-  else registration(g,'AME310',[-2.15,.239,-.20],[1,0,0],[0,0,1],.36,dark);
+  registration(g,'AME310',[side*2.17,.265,-.13],[1,0,0],[0,0,1],.35,dark);
   for(let i=0;i<3;i++)box(g,.021,.08,.26,side*.53,.01,1.4-i*.22,dark,false);
  }
  // Vertical tail, rounded rudder and tail-wheel.
@@ -275,12 +274,14 @@ function aircraft(){
   const regMat=mat('#f8f5e9',.75);
   registration(g,'AME310',[side*.602,-.09,.18],[0,0,-side],[0,1,0],.225,regMat);
  }
+ const finReg=mat('#f8f5e9',.75);
+ for(const side of [-1,1])registration(g,'AME310',[side*.117,.68,-2.28],[0,0,-side],[0,1,0],.11,finReg);
  beam(g,[0,1.62,-2.58],[0,.42,-2.44],.017,dark);
  beam(g,[0,.39,-2.80],[0,.39,-2.64],.03,metal);
  beam(g,[0,-.22,-2.37],[0,-.56,-2.51],.045,metal);const tw=cyl(g,.14,.14,.10,0,-.57,-2.51,rubber,12);tw.rotation.z=Math.PI/2;
  const cowling=cyl(g,.45,.51,.32,0,0,1.94,body,28);cowling.rotation.x=Math.PI/2;ball(g,.40,.40,.37,0,0,2.22,metal);
  const prop=new T.Group();prop.position.z=2.31;g.add(prop);
- for(let i=0;i<2;i++){const blade=ball(prop,.12,.82,.065,0,(i===0?1:-1)*.77,0,dark);blade.rotation.z=i===0?.11:-.11;box(prop,.15,.27,.073,0,(i===0?1:-1)*1.36,0,yellow,false)}
+ for(let i=0;i<2;i++){const sign=i===0?1:-1,blade=ball(prop,.105,.77,.048,sign*.075,sign*.77,0,dark);blade.rotation.z=.12;const tip=ball(prop,.077,.155,.049,sign*.16,sign*1.39,0,yellow,false);tip.rotation.z=.11}
  const disk=new T.Mesh(new T.CircleGeometry(1.58,48),new T.MeshBasicMaterial({color:'#f3f8e8',transparent:true,opacity:.1,depthWrite:false,side:T.DoubleSide}));disk.position.z=2.34;g.add(disk);disk.visible=false;
  const motorRing=cyl(g,.42,.42,.12,0,0,2.02,dark,24);motorRing.rotation.x=Math.PI/2;
  const inlet=ball(g,.24,.08,.06,0,-.29,2.13,dark,false);

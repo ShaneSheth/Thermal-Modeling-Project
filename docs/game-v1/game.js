@@ -73,7 +73,7 @@ function layoutPins(){
  const size=Math.floor(Math.min(viewport.clientWidth,viewport.clientHeight));
  if(size<50)return;
  square.style.width=square.style.height=size+'px';
- const pixels=Math.max(1,Math.round(size*Math.min(devicePixelRatio||1,2)));
+ const pixels=Math.max(1,Math.round(size*Math.max(1.5,Math.min(devicePixelRatio||1,2))));
  if(canvas.width!==pixels||canvas.height!==pixels){canvas.width=canvas.height=pixels;}
  drawMap(canvas,selectedJob().targets);
  const entries=[['harbor',LANDMARKS.harbor],['race',{x:610,z:-240}],['mountain',LANDMARKS.mountain],['desert',LANDMARKS.desert],['endurance',LANDMARKS.island],['free',LANDMARKS.home]];
