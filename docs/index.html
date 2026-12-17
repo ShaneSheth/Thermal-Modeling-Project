@@ -9,11 +9,11 @@
 <body>
 <div id="stage" aria-label="3D aircraft game world"></div>
 <div id="vignette"></div>
-<div id="graphics-mode" role="status">COMPATIBILITY GRAPHICS · WebGL unavailable</div>
+<div id="graphics-mode" role="status">COMPATIBILITY GRAPHICS</div>
 <div id="loading"><div class="loadmark">✦</div><div class="wordmark">SKYBOUND<span>ISLAND AIR SERVICE</span></div><p>Preparing your island...</p><div class="loadbar"><i></i></div><p id="loaderror" role="alert"></p></div>
 <header id="topbar">
 <button class="brand" data-screen="home" aria-label="Return to title">✦ <b>SKYBOUND</b><small>ISLAND AIR SERVICE</small></button>
-<nav id="nav" aria-label="Game menu"><button data-screen="home">Home</button><button data-screen="hangar">Hangar</button><button data-screen="map">Dispatch</button><button data-screen="flight">Free flight</button></nav>
+<nav id="nav" aria-label="Game menu"><button data-screen="home">Home</button><button data-screen="hangar">Hangar</button><button data-screen="map">Dispatch</button><button data-screen="flight">Free flight</button><button data-screen="guide">Flight guide</button></nav>
 <div class="profile"><div class="level" id="level">01</div><div><b id="rank">ROOKIE PILOT</b><div id="xpbar"><i></i></div></div><div class="credits"><span>◆</span> <b id="credit">0</b></div><button id="sound" class="square" aria-label="Toggle sound" title="Toggle sound">♫</button><button id="fullscreen" class="square" aria-label="Fullscreen" title="Fullscreen">⛶</button></div>
 </header>
 <main id="home" class="screen active">
@@ -21,11 +21,11 @@
 <div class="eyebrow"><i></i> A PROPULSION ADVENTURE</div>
 <h1>THE SKY<br>IS <em>YOURS.</em></h1>
 <p>Build your aircraft. Take on island jobs.<br>Master the art of flying smart.</p>
-<div class="actions"><button id="play" class="primary">LET'S FLY <span>↗</span></button><button data-screen="hangar" class="secondary">THE HANGAR</button></div>
+<div class="actions"><button id="play" class="primary">LET'S FLY <span>↗</span></button><button data-screen="hangar" class="secondary">THE HANGAR</button><button id="home-guide" data-screen="guide" class="secondary">? FLIGHT GUIDE</button></div>
 <div class="home-hint"><span>01</span> <div><strong>BUILD · FLY · DISCOVER</strong><small>Every flight is an experiment.</small></div></div>
 </div>
 <div class="world-tag"><span>✦</span><div><b>WELCOME TO SOLARA ISLAND</b><small>COASTAL AIRSPACE · 4 DISTRICTS</small></div></div>
-<footer class="home-footer"><span>AME 310 / INTERACTIVE THERMODYNAMICS PROJECT</span><span>V4.1 · GAME PREVIEW</span></footer>
+<footer class="home-footer"><span>AME 310 / INTERACTIVE THERMODYNAMICS PROJECT</span><span>V4.2 · GAME PREVIEW</span></footer>
 </main>
 <main id="hangar" class="screen">
 <div class="screen-heading"><div class="eyebrow"><i></i> AIRCRAFT WORKSHOP</div><h2>Make it yours.</h2><p>Choose your loadout, tune cooling and paint your aircraft.</p></div>
@@ -44,22 +44,42 @@
 <main id="map" class="screen">
 <div class="screen-heading"><div class="eyebrow"><i></i> SOLARA AIR DISPATCH</div><h2>Pick your adventure.</h2><p>Deliver cargo, race the clock or test your endurance.</p></div>
 <div class="map-layout">
-<div class="map-frame"><div class="map-head"><b>SOLARA ISLAND</b><span>✦ NORTH ↑</span></div><canvas id="worldmap" width="900" height="900" aria-label="Map of Solara Island"></canvas><div id="map-pins"></div><div class="map-legend"><span>✦ Airfield</span><span>● Jobs</span><span>– Roads</span></div></div>
+<div class="map-frame"><div class="map-head"><b>SOLARA ISLAND</b><span>✦ NORTH ↑</span></div><div id="map-viewport"><div id="map-square"><canvas id="worldmap" width="900" height="900" aria-label="Map of Solara Island"></canvas><div id="map-pins"></div></div></div><div class="map-legend"><span>✦ Airfield</span><span>● Jobs</span><span>– Roads</span><span>┄ Planned route</span></div></div>
 <div class="mission-side"><div id="mission-list" class="mission-list"></div><section class="panel mission-detail" id="mission-detail"></section></div>
 </div>
 <div class="map-footer"><button data-screen="hangar" class="secondary">← BACK TO HANGAR</button><span>All jobs are available. Earn credits and unlock liveries.</span></div>
 </main>
 <main id="flight" class="screen">
-<div id="flight-top"><div class="hud-mission"><div class="eyebrow"><i></i> ACTIVE FLIGHT</div><h2 id="job-title">FREE FLIGHT</h2><p id="objective"></p><div id="job-progress"></div><div class="missionclock"><span>◷</span><b id="timer">00:00</b><span id="job-reward"></span></div></div><div class="top-controls"><button id="autopilot" class="hud-button">ASSIST ON</button><button id="vent" class="hud-button">VENT SHUT</button><button id="camera" class="hud-button">CHASE</button><button id="pause" class="hud-button" aria-label="Pause">Ⅱ</button></div></div>
+<div id="flight-top"><div class="hud-mission"><div class="eyebrow"><i></i> ACTIVE FLIGHT</div><h2 id="job-title">FREE FLIGHT</h2><p id="objective"></p><div id="job-progress"></div><div class="missionclock"><span>◷</span><b id="timer">00:00</b><span id="job-reward"></span></div></div><div class="top-controls"><button id="autopilot" class="hud-button" title="Hold route automatically · F">✦ ASSIST ON <kbd>F</kbd></button><button id="vent" class="hud-button" title="Toggle additional cooling airflow · V">VENT SHUT <kbd>V</kbd></button><button id="camera" class="hud-button" title="Change camera · C">CHASE <kbd>C</kbd></button><button id="pause" class="hud-button" aria-label="Pause" title="Pause · P or Esc">Ⅱ <kbd>Esc</kbd></button></div></div>
 <div class="minimap"><div class="minimap-title">SOLARA <span id="heading">N</span></div><canvas id="minimap" width="220" height="220" aria-label="Flight minimap"></canvas><div id="distance">—</div></div>
 <div id="alert" role="status"></div><div id="waypoint" hidden><div class="wp-symbol">◇</div><b id="wp-label"></b><span id="wp-distance"></span></div>
 <div id="flight-toast" role="status"></div>
 <div id="flight-bottom">
 <div class="flight-instruments"><div class="instrument"><small>AIRSPEED</small><b id="speed">0</b><span>m/s</span></div><div class="instrument"><small>ALTITUDE</small><b id="alt">0</b><span>m AGL</span></div><div class="instrument"><small>POWER</small><b id="power">50</b><span>%</span><div class="meter"><i id="power-bar"></i></div></div></div>
-<div class="flight-center"><div id="drop-prompt" hidden><button id="drop" class="primary">SPACE · DROP CARGO</button></div><div class="flight-help" id="flight-help">A / D BANK &nbsp;·&nbsp; W / S PITCH &nbsp;·&nbsp; E / Q POWER &nbsp;·&nbsp; C CAMERA</div><div class="touch-controls"><button data-key="a">◀</button><button data-key="d">▶</button><button data-key="w">↑</button><button data-key="s">↓</button><button data-key="q">−</button><button data-key="e">+</button></div></div>
+<div class="flight-center"><div id="drop-prompt" hidden><button id="drop" class="primary">SPACE · DROP CARGO</button></div><div class="flight-status" id="flight-status"></div><div class="flight-help" id="flight-help"><span><kbd>A</kbd><kbd>D</kbd> Turn left / right</span><span><kbd>W</kbd><kbd>S</kbd> Climb / descend</span><span><kbd>Q</kbd><kbd>E</kbd> Less / more power</span></div><div class="touch-controls" aria-label="Touch flight controls"><button data-key="a" title="Turn left" aria-label="Turn left">◀<small>LEFT</small></button><button data-key="d" title="Turn right" aria-label="Turn right">▶<small>RIGHT</small></button><button data-key="w" title="Climb" aria-label="Climb">↑<small>CLIMB</small></button><button data-key="s" title="Descend" aria-label="Descend">↓<small>DOWN</small></button><button data-key="q" title="Decrease power" aria-label="Decrease power">−<small>POWER</small></button><button data-key="e" title="Increase power" aria-label="Increase power">+<small>POWER</small></button></div></div>
 <div class="system-hud"><div class="system-title"><b>PROPULSION</b><button id="flight-diag" title="View live engineering data">ⓘ</button></div><div class="battery-row"><span>▰ BATTERY</span><b id="soc">100%</b></div><div class="meter"><i id="soc-bar"></i></div><div class="heat-row" id="motor-heat"><span>MOTOR</span><b id="temp-motor">25°</b><div class="meter"><i></i></div></div><div class="heat-row" id="esc-heat"><span>ESC</span><b id="temp-esc">25°</b><div class="meter"><i></i></div></div><div class="heat-row" id="battery-heat"><span>PACK</span><b id="temp-battery">25°</b><div class="meter"><i></i></div></div><div id="current" class="current">0 A · 0 V</div></div>
 </div>
 </main>
+<main id="guide" class="screen">
+<div class="guide-scroll">
+<div class="guide-heading"><div class="eyebrow"><i></i> SOLARA FLIGHT SCHOOL</div><h2>Flight guide.</h2><p>Everything you need for your first dispatch — and for flying smarter.</p><button id="replay-tour" class="primary">REPLAY INTERACTIVE TOUR <span>↗</span></button></div>
+<div class="guide-grid">
+<section class="panel guide-card"><div class="guide-icon">✦</div><h3>Your first mission</h3><ol><li><b>Build:</b> Open the Hangar and choose a motor, battery, ESC, propeller, cooling system and paint.</li><li><b>Dispatch:</b> Pick a job and review its route, ambient temperature, and reward.</li><li><b>Fly:</b> You start airborne with navigation assist on. Follow the gold markers or take control yourself.</li><li><b>Deliver:</b> Fly through gates, release cargo in the drop zone, or make the return checkpoint.</li><li><b>Review:</b> Earn stars, credits and XP. Review flight data and tune your build.</li></ol><button data-screen="hangar" class="secondary">GO TO HANGAR ↗</button></section>
+<section class="panel guide-card"><div class="guide-icon">⌨</div><h3>Flight controls</h3><p>Use your keyboard or the on-screen touch buttons. Hold a movement or power key; tap the other controls once.</p><div class="control-table">
+<div><span><kbd>A</kbd> <kbd>←</kbd></span><b>Turn left</b></div><div><span><kbd>D</kbd> <kbd>→</kbd></span><b>Turn right</b></div>
+<div><span><kbd>W</kbd> <kbd>↑</kbd></span><b>Climb / nose up</b></div><div><span><kbd>S</kbd> <kbd>↓</kbd></span><b>Descend / nose down</b></div>
+<div><span><kbd>Q</kbd></span><b>Decrease power</b></div><div><span><kbd>E</kbd></span><b>Increase power</b></div>
+<div><span><kbd>F</kbd></span><b>Navigation assist</b></div><div><span><kbd>V</kbd></span><b>Open / close vent</b></div>
+<div><span><kbd>C</kbd></span><b>Change camera</b></div><div><span><kbd>P</kbd> <kbd>Esc</kbd></span><b>Pause / resume</b></div>
+<div><span><kbd>Space</kbd></span><b>Release cargo</b></div><div><span>ⓘ</span><b>Live engineering data</b></div>
+</div><div class="guide-note">Steering or climbing turns assist off. Tap <b>F</b> or the Assist button to let the airplane follow the route again. Power and cooling remain in your control.</div></section>
+<section class="panel guide-card"><div class="guide-icon">◇</div><h3>Read the flight display</h3><dl><dt>Gold diamond &amp; minimap</dt><dd>The diamond points toward your current objective. Follow the dashed route, not just the aircraft heading.</dd><dt>Altitude &amp; airspeed</dt><dd>Altitude is above local terrain. Avoid buildings, stay clear of the ground and keep moving to maintain flight.</dd><dt>Cargo drops</dt><dd>Inside the marked zone, fly at 12–38 m/s and 17–92 m above ground. Press Space when prompted. Assist releases automatically.</dd><dt>Power / propulsion</dt><dd>Watch the battery charge, each component temperature and current. Reduce power or open the vent when warnings appear.</dd></dl><button data-screen="flight" class="secondary">PRACTICE IN FREE FLIGHT ↗</button></section>
+<section class="panel guide-card"><div class="guide-icon">ϟ</div><h3>Engineering field notes</h3><div class="lesson"><strong>The first law</strong><p class="formula">mcₚ dT/dt = Q̇gen − hA(T − T∞)</p><p>When heat generated exceeds heat rejected to the air, temperature rises. A component's thermal mass controls how quickly it warms.</p></div><div class="lesson"><strong>Electrical loss &amp; efficiency</strong><p class="formula">Q̇battery = I²R &nbsp; · &nbsp; η = Pout / Pin</p><p>Double current at constant resistance means four times the resistive heat. A more efficient motor or ESC wastes less input power at the same output.</p></div><div class="lesson"><strong>Cooling &amp; range</strong><p class="formula">Q̇conv = hA(T − T∞) &nbsp; · &nbsp; E = ∫P dt</p><p>More airflow and cooling area remove heat. Hot weather reduces the temperature difference. Lower average power helps stretch a battery's available energy.</p></div></section>
+<section class="panel guide-card"><div class="guide-icon">★</div><h3>Progress &amp; rewards</h3><p>Finish the job for one star, retain at least 20% battery for a second, and keep all component peaks at or below the 60°C classroom target for a third.</p><p>Mission-specific engineering questions pause the timer. Correct answers grant XP and can increase successful mission rewards. Spend earned credits on liveries in the Hangar.</p><p>The 60°C target, derating and flight dynamics are illustrative game rules, not hardware-certified limits. Your build and progress are stored on this device.</p></section>
+<section class="panel guide-card"><div class="guide-icon">▣</div><h3>Graphics &amp; accessibility</h3><p id="guide-graphics-status">Graphics automatically adapt to your device.</p><p>No account or installation is needed. If your browser cannot use WebGL, compatibility graphics automatically keep the same missions and controls playable with simpler lighting.</p><div class="guide-note">For maximum visuals in Chrome, open <b>chrome://settings/system</b>, enable <b>Use graphics acceleration when available</b> and relaunch. This is optional.</div><button id="toggle-graphics" class="secondary">USE COMPATIBILITY GRAPHICS ↗</button><p class="fine">Changing graphics reloads the page. Saved hangar configurations and rewards are kept on this browser.</p></section>
+</div></div>
+</main>
+<div id="tour" hidden role="dialog" aria-modal="true" aria-labelledby="tour-title"><div id="tour-spot"></div><div id="tour-card"><div class="tour-meta"><span id="tour-count"></span><button id="tour-skip" class="tour-skip">Skip tour ×</button></div><h3 id="tour-title"></h3><p id="tour-copy"></p><div class="tour-nav"><button id="tour-back" class="secondary">Back</button><button id="tour-next" class="primary">Next <span>→</span></button></div></div></div>
 <div id="modal" class="modal" hidden role="dialog" aria-modal="true"><div class="modal-card" id="modal-card"></div></div>
 <div id="toast" role="status"></div>
 <noscript>This game needs JavaScript.</noscript>

@@ -2,31 +2,36 @@
 // original course project's coupled model; motion and rewards are arcade rules.
 import {MOTORS,BATTERIES,PROPS,ESCS,DEFAULT,point,newState,advance,thermalRates,mission} from './system.js';
 import {LANDMARKS,groundHeight,clamp,EXTENT} from './terrain.js';
+import {EXTRA_QUESTIONS,QUESTION_POOLS,HEAT_POOL,chooseQuestion} from './learning.js';
 export {MOTORS,BATTERIES,PROPS,ESCS,DEFAULT,point,newState,advance,thermalRates,mission};
 export const BUILD_DEFAULT={...DEFAULT,cooling:1.5,health:1,skin:0};
 const target=(x,z,y,label,kind='gate',r=43)=>({x,z,y:Math.max(y,groundHeight(x,z)+25),label,kind,r});
 const drop=(x,z,label)=>({x,z,y:Math.max(0,groundHeight(x,z))+47,label,kind:'drop',r:63});
 export const JOBS=[
  {id:'harbor',icon:'▣',name:'Harbor Express',subtitle:'Sunport · Cargo delivery',district:'SUNPORT',desc:'Take a medical supply crate from Solara Airfield to the waterfront. Follow the coastal approach and release the crate inside the marked delivery zone.',challenge:'Energy and resistive heat',difficulty:'Easy',reward:280,xp:170,limit:180,ambient:26,
- targets:[target(-130,-220,83,'Coastal approach'),target(350,150,145,'Palm City crossing'),target(800,475,112,'Harbor approach'),drop(925,570,'Sunport delivery zone')],quiz:0},
+ targets:[target(-130,-220,83,'Coastal approach'),target(350,150,145,'Palm City crossing'),target(800,475,112,'Harbor approach'),drop(925,570,'Sunport delivery zone')]},
  {id:'race',icon:'⚑',name:'Canyon Dash',subtitle:'Redstone Flats · Air race',district:'REDSTONE FLATS',desc:'Race through six illuminated gates above the desert and foothills. Fast flying gets you there sooner, but excessive power heats the motor and drains charge.',challenge:'Power versus heat',difficulty:'Medium',reward:400,xp:230,limit:150,ambient:30,
- targets:[target(-230,-520,62,'Gate 1', 'gate',38),target(120,-520,74,'Gate 2','gate',38),target(430,-480,75,'Gate 3','gate',38),target(685,-245,95,'Gate 4','gate',38),target(615,35,132,'Gate 5','gate',40),target(365,-90,88,'Finish gate','gate',42)],quiz:1},
+ targets:[target(-230,-520,62,'Gate 1', 'gate',38),target(120,-520,74,'Gate 2','gate',38),target(430,-480,75,'Gate 3','gate',38),target(685,-245,95,'Gate 4','gate',38),target(615,35,132,'Gate 5','gate',40),target(365,-90,88,'Finish gate','gate',42)]},
  {id:'mountain',icon:'▲',name:'Pine Ridge Rescue',subtitle:'Highlands · Supply run',district:'PINE RIDGE',desc:'Carry supplies up to the isolated mountain depot. Gain altitude before the ridge and manage power throughout the climb.',challenge:'Climb power and cooling',difficulty:'Medium',reward:420,xp:240,limit:185,ambient:19,
- targets:[target(-520,-210,96,'Foothill approach'),target(-620,220,172,'Ridge climb'),drop(-730,660,'Pine Ridge depot')],quiz:2},
+ targets:[target(-520,-210,96,'Foothill approach'),target(-620,220,172,'Ridge climb'),drop(-730,660,'Pine Ridge depot')]},
  {id:'desert',icon:'☀',name:'Heatwave Delivery',subtitle:'Redstone · Hot-weather trial',district:'REDSTONE STATION',desc:'Deliver a critical spare part to the desert station in 42°C air. Select effective cooling and be careful with throttle.',challenge:'Ambient temperature',difficulty:'Hard',reward:520,xp:290,limit:155,ambient:42,
- targets:[target(50,-735,63,'Desert approach'),drop(690,-680,'Redstone delivery zone')],quiz:3},
+ targets:[target(50,-735,63,'Desert approach'),drop(690,-680,'Redstone delivery zone')]},
  {id:'endurance',icon:'◈',name:'Island Hopper',subtitle:'Beacon Isle · Endurance',district:'BEACON ISLE',desc:'Survey the offshore beacon, cross the bay and return to the airfield with at least 20% battery. A high-capacity pack and efficient power setting help.',challenge:'Capacity and endurance',difficulty:'Hard',reward:650,xp:360,limit:295,ambient:24,reserve:.2,
- targets:[target(470,-750,65,'South coast'),target(1260,-930,72,'Beacon Isle'),target(970,470,115,'Sunport survey'),target(290,70,146,'City crossing'),target(-480,-790,63,'Airfield return')],quiz:4},
- {id:'free',icon:'✦',name:'Free Flight',subtitle:'Solara · Explore at your pace',district:'OPEN AIRSPACE',desc:'Explore the entire island without a time limit. Practice steering, change your power setting and discover how your aircraft behaves. End the flight from the pause menu or land at Solara Airfield.',challenge:'Experimentation',difficulty:'Relaxed',reward:0,xp:0,limit:0,ambient:25,targets:[],quiz:0}
+ targets:[target(470,-750,65,'South coast'),target(1260,-930,72,'Beacon Isle'),target(970,470,115,'Sunport survey'),target(290,70,146,'City crossing'),target(-480,-790,63,'Airfield return')]},
+ {id:'free',icon:'✦',name:'Free Flight',subtitle:'Solara · Explore at your pace',district:'OPEN AIRSPACE',desc:'Explore the entire island without a time limit. Practice steering, change your power setting and discover how your aircraft behaves. End the flight from the pause menu or land at Solara Airfield.',challenge:'Experimentation',difficulty:'Relaxed',reward:0,xp:0,limit:0,ambient:25,targets:[]}
 ];
 export const QUESTIONS=[
  {title:'CURRENT CHECK',prompt:'The battery current doubles while its internal resistance stays constant. What happens to its resistive heat generation?',choices:['It doubles','It becomes four times as large','It stays the same','It is cut in half'],correct:1,why:'Battery resistive heating is I²R. Doubling current multiplies this heat rate by four, assuming resistance is fixed.'},
  {title:'RACE ENGINEER',prompt:'You want to finish a race sooner. Why might holding maximum throttle be a poor strategy?',choices:['Higher power always improves efficiency','More throttle eliminates motor heat','More current can increase losses and drain charge quickly','The propeller stops producing thrust'],correct:2,why:'Higher throttle usually raises current and power demand. Resistive losses grow with current, and a hot motor may need power derating.'},
  {title:'RIDGE FIELD NOTE',prompt:'For the exposed motor in this model, what generally happens to its convective cooling coefficient when airspeed increases?',choices:['It increases','It decreases to zero','It does not change','It becomes the motor efficiency'],correct:0,why:'The flat-plate forced-convection approximation gives h proportional to the square root of airspeed. Greater h removes more heat for a given temperature difference.'},
  {title:'DESERT FIELD NOTE',prompt:'Why is keeping the motor cool harder in the desert, even with the same current and airflow?',choices:['The battery voltage must double','The motor becomes lighter','The propeller diameter changes','Hotter ambient air reduces the temperature difference driving heat rejection'],correct:3,why:'Convective heat rejection is hA(T − T∞). A higher ambient temperature reduces this temperature difference at a given motor temperature.'},
- {title:'RANGE CHECK',prompt:'Which change increases the modeled available battery charge without directly increasing the cell count?',choices:['A higher Ah rating','A lower ESC efficiency','A larger propeller diameter','A higher ambient temperature'],correct:0,why:'An ampere-hour rating is charge capacity. At the same current, a larger capacity drains more slowly. This game keeps battery thermal mass fixed across the illustrative choices.'},
+ {title:'RANGE CHECK',prompt:'Which change increases the modeled available battery charge without directly increasing the battery cell count?',choices:['A higher Ah rating','A lower ESC efficiency','A larger propeller diameter','A higher ambient temperature'],correct:0,why:'An ampere-hour rating is charge capacity. At the same current, a larger capacity drains more slowly. This game keeps battery thermal mass fixed across the illustrative choices.'},
  {title:'THERMAL ALERT',prompt:'The motor is approaching its classroom temperature target. Which response directly reduces its heat generation?',choices:['Increase current','Decrease throttle and motor current','Cover the cooling inlet','Increase the ambient temperature'],correct:1,why:'Reducing motor current reduces electrical losses. Increasing exposed-component cooling also helps reject heat, but does not directly reduce resistive heat generation.'}
 ];
+QUESTIONS.push(...EXTRA_QUESTIONS);
+export {QUESTION_POOLS};
+// Heading increases toward world +X, which is screen-left when facing +Z.
+export const manualTurn=(left,right)=>Number(left)-Number(right);
 export const getJob=id=>JOBS.find(j=>j.id===id)||JOBS[0];
 const normAngle=x=>Math.atan2(Math.sin(x),Math.cos(x));
 const dist=(s,t)=>Math.hypot(s.x-t.x,s.z-t.z);
@@ -43,11 +48,11 @@ export function sanitizeBuild(v={}){
  if(Number.isInteger(v.skin))c.skin=clamp(v.skin,0,5);
  return c;
 }
-export function startGame(build,id){
+export function startGame(build,id,recentQuestions=[]){
  const job=getJob(id),config={...sanitizeBuild(build),ambient:job.ambient};
  const x=LANDMARKS.home.x,z=LANDMARKS.home.z+120,y=groundHeight(x,z)+51,t=job.targets[0],heading=t?Math.atan2(t.x-x,t.z-z):.20;
  const throttle=suggestPower(config,23);
- return {job,config,x,z,y,heading,pitch:0,bank:0,speed:23,throttle,power:throttle,assist:true,vent:false,thermal:newState(config),point:point(config,throttle,23),rates:{motor:0,esc:0,battery:0},gate:0,done:false,success:false,reason:'',pendingQuiz:null,questions:[],lastQuizTime:-100,heatQuiz:false,firstQuiz:false,correct:0,wrong:0,peakCurrent:0,peakMotorCurrent:0,dist:0,overload:false,samples:[{time:0,motor:job.ambient,esc:job.ambient,battery:job.ambient}],lastEvent:'Airborne departure',eventId:1};
+ return {job,config,x,z,y,heading,pitch:0,bank:0,speed:23,throttle,power:throttle,assist:true,vent:false,thermal:newState(config),point:point(config,throttle,23),rates:{motor:0,esc:0,battery:0},gate:0,done:false,success:false,reason:'',pendingQuiz:null,questions:[],recentQuestions:[...recentQuestions],lastQuizTime:-100,heatQuiz:false,regularQuizzes:0,correct:0,wrong:0,peakCurrent:0,peakMotorCurrent:0,dist:0,overload:false,samples:[{time:0,motor:job.ambient,esc:job.ambient,battery:job.ambient}],lastEvent:'Airborne departure',eventId:1};
 }
 export function targetOf(s){return s.job.targets[s.gate]||null}
 function event(s,text){s.lastEvent=text;s.eventId++}
@@ -133,8 +138,13 @@ export function stepGame(s,input,dt,obstacles=[]){
  if(!s.done&&s.job.limit&&s.thermal.time>s.job.limit)endFlight(s,false,'Dispatch time limit exceeded.');
  if(!s.done)goalReached(s);
  if(!s.done){
-  if(!s.firstQuiz&&s.thermal.time>=13){s.firstQuiz=true;s.pendingQuiz=s.job.quiz;event(s,'ENGINEER CHALLENGE')}
-  else if(!s.heatQuiz&&s.thermal.time-s.lastQuizTime>22&&Math.max(s.thermal.motor,s.thermal.esc,s.thermal.battery)>=55){s.heatQuiz=true;s.pendingQuiz=5;event(s,'THERMAL CHALLENGE')}
+  const pool=QUESTION_POOLS[s.job.id]||QUESTION_POOLS.free;
+  const schedule=s.job.id==='free'?[18,65,125]:[13,40,85];
+  if(s.regularQuizzes<schedule.length&&s.thermal.time>=schedule[s.regularQuizzes]&&s.thermal.time-s.lastQuizTime>=22){
+   s.regularQuizzes++;s.pendingQuiz=chooseQuestion(s,pool);if(s.pendingQuiz!==null)event(s,'ENGINEER CHALLENGE');
+  }else if(!s.heatQuiz&&s.thermal.time-s.lastQuizTime>22&&Math.max(s.thermal.motor,s.thermal.esc,s.thermal.battery)>=55){
+   s.heatQuiz=true;s.pendingQuiz=chooseQuestion(s,HEAT_POOL);if(s.pendingQuiz!==null)event(s,'THERMAL CHALLENGE');
+  }
  }
 }
 export function grade(s){

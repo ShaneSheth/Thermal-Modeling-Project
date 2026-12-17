@@ -27,9 +27,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Install test browser and pinned renderer
+      - name: Install test browser
         run: |
-          npm install --no-save --no-package-lock three@0.160.1 playwright
+          npm install --no-save --no-package-lock playwright
           npx playwright install --with-deps chromium
       - name: Exercise the game and capture screens
         env:

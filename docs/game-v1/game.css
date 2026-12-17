@@ -15,3 +15,56 @@
 @media(max-height:650px) and (min-width:701px){.screen-heading{top:76px}.screen-heading h2{font-size:36px}.screen-heading p{margin:5px 0}.parts-panel,.stats-panel{top:155px;bottom:75px}.hangar-view{top:149px}.map-layout{top:151px;bottom:58px}.bottom-bar{padding:10px 3vw}.home-hint{margin-top:23px}.home-copy h1{font-size:clamp(65px,11vh,105px)}.home-copy .actions{margin-top:20px}}
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 #graphics-mode{display:none;position:fixed;z-index:6;left:50%;bottom:5px;transform:translateX(-50%);font-size:9px;letter-spacing:.6px;line-height:1.3;padding:3px 7px;border-radius:4px;color:#efeadc;background:#16303dcc;pointer-events:none;white-space:nowrap}body[data-renderer=canvas] #graphics-mode{display:block}body[data-screen=flight] #graphics-mode{bottom:1px;font-size:8px}body[data-screen=hangar] #graphics-mode{top:82px;bottom:auto} @media(max-width:700px){body[data-screen=hangar] #graphics-mode{top:105px;left:auto;right:4px;transform:none}}
+
+/* V4.2 — map layout: header, fitted map and legend are separate layout tracks,
+   not overlays. Pins share the exact map projection and never drift. */
+.map-layout{grid-template-columns:minmax(0,1fr) minmax(320px,390px);min-height:0}
+.map-frame{display:flex;flex-direction:column;min-width:0;background:#132e3b;padding:10px;gap:8px;overflow:hidden}
+.map-head,.map-legend{position:static;left:auto;right:auto;top:auto;bottom:auto;flex:none;background:#203e4c;border:1px solid #c5edf11a}
+.map-head{padding:8px 10px}.map-head b{font-size:18px}.map-head span{color:#c6dddb}
+.map-legend{justify-content:center;gap:clamp(7px,2vw,20px);padding:7px 8px;flex-wrap:wrap;font-size:10px;letter-spacing:.5px}
+#map-viewport{position:relative;flex:1;min-height:0;min-width:0;display:grid;place-items:center;background:radial-gradient(ellipse,#326c7c,#163946);border-radius:7px;overflow:hidden}
+#map-square{position:relative;flex:none;max-width:100%;max-height:100%}
+#map-square canvas{display:block;width:100%;height:100%;object-fit:fill}
+.map-pin{width:30px;height:30px;font-size:15px;padding:0;display:grid;place-items:center}
+.map-pin.active{z-index:3}
+.mission-side{display:grid;grid-template-rows:minmax(0,1fr) auto;overflow:hidden;min-width:0;gap:10px}
+.mission-list{overflow:auto;scrollbar-width:thin;align-content:start;min-height:0}
+.mission-detail{max-height:100%;overflow:auto}.mission-detail .mission-tip{font-size:12px;border-left:2px solid var(--orange);padding-left:9px;color:#f5e6c6;margin-top:10px}
+.mission-detail .mission-tip b{color:var(--orange)}
+/* Guide / learning portal. */
+body[data-screen=guide] #vignette{background:rgba(7,21,30,.90);backdrop-filter:blur(6px)}
+#guide .guide-scroll{position:absolute;inset:90px 0 0;overflow:auto;pointer-events:auto;padding:14px 4vw 50px;scrollbar-width:thin}
+.guide-heading{max-width:1130px;margin:0 auto 22px;position:relative;padding:6px 0 17px;border-bottom:1px solid var(--line)}
+.guide-heading h2{font:800 clamp(40px,5vw,70px)/.96 var(--display);margin:10px 0 8px}
+.guide-heading p{margin:0 0 16px;color:#c5d9dd;font-size:16px}.guide-heading .primary{position:absolute;right:0;bottom:20px}
+.guide-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;max-width:1130px;margin:auto;align-items:start}
+.guide-card{padding:23px;line-height:1.55}.guide-icon{font-size:24px;color:#ffcb78;float:right;margin-left:12px}.guide-card h3{font:800 30px/1.1 var(--display);margin:0 0 14px;color:#ffdc9e}.guide-card p,.guide-card dd{font-size:14px;color:#d1e0e1}.guide-card ol{padding-left:22px;margin:0 0 14px}.guide-card li{padding:0 0 10px 3px;color:#dbe7e7;font-size:14px}.guide-card li b,.guide-card dt{color:#fff1d2}.guide-card dt{font-weight:700;margin-top:11px}.guide-card dd{margin:4px 0 0}.guide-note{background:#263c41;border-left:3px solid var(--orange);padding:10px 12px;color:#e7eeeb;font-size:13px;margin:14px 0}
+.control-table{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:13px 0}
+.control-table>div{display:flex;gap:9px;align-items:center;background:#203b48;padding:8px;border-radius:5px;min-height:40px}.control-table b{font-size:12px;line-height:1.25}.control-table>div>span{flex:none}
+kbd{display:inline-block;font:700 10px/1.2 var(--font);padding:3px 5px;border:1px solid #b8d4db69;border-bottom-width:2px;border-radius:3px;color:#ffdd9d;background:#1c3441;letter-spacing:0;white-space:nowrap;vertical-align:middle}
+.lesson{border-top:1px solid var(--line);padding-top:13px;margin-top:13px}.lesson strong{color:#ffe0a3}.lesson .formula{font:600 16px/1.5 Arial,sans-serif;color:#eaf4eb;overflow-wrap:anywhere;margin:6px 0}.lesson p{margin:7px 0}
+.flight-help{display:flex;flex-wrap:wrap;justify-content:center;gap:7px 12px;letter-spacing:0;text-align:left;padding:7px 9px;font-size:11px;max-width:100%}.flight-help span{display:flex;align-items:center;gap:4px;white-space:nowrap}.flight-status{background:#102d3de8;border:1px solid #c5ebef33;border-radius:5px;padding:7px 11px;color:#ffe0a1;font-size:12px;font-weight:700;line-height:1.35;max-width:390px;margin:5px auto}.hud-button kbd{margin-left:3px;font-size:9px;padding:2px 4px}.touch-controls button{height:44px;width:48px;font-size:17px;line-height:1}.touch-controls small{display:block;font-size:8px;font-weight:700;margin-top:3px}
+/* Spotlight and anchored walkthrough. */
+#tour{position:fixed;inset:0;z-index:40;pointer-events:auto}
+#tour-spot{position:fixed;border:2px solid #ffd17f;box-shadow:0 0 0 9999px #030d17d4,0 0 24px #ffb94e94;border-radius:10px;pointer-events:none}
+#tour-card{position:fixed;width:min(350px,calc(100vw - 24px));max-height:calc(100vh - 24px);overflow:auto;border:1px solid #eac675;background:#142d3c;color:#fff4e2;box-shadow:0 12px 50px #000c;border-radius:12px;padding:20px;pointer-events:auto}
+.tour-meta{display:flex;justify-content:space-between;align-items:center;gap:7px;font-weight:800;font-size:10px;letter-spacing:.8px;color:#ffcf7a}
+.tour-skip{border:none;background:transparent;color:#c7d7dd;font-size:12px;padding:5px;white-space:nowrap}
+#tour-card h3{font:800 32px/1 var(--display);margin:13px 0 8px}#tour-card p{font-size:14px;line-height:1.5;margin:0 0 18px;color:#d4e4e6}
+.tour-nav{display:flex;justify-content:space-between;gap:9px}.tour-nav .primary,.tour-nav .secondary{padding:9px 14px;min-width:0}.tour-nav .primary{margin-left:auto}
+@media(pointer:coarse){.flight-help{display:none}}
+@media(max-width:1000px){nav{gap:3px}nav button{padding:8px 9px}.map-layout{grid-template-columns:minmax(0,1fr) minmax(290px,345px)}.guide-card{padding:18px}.control-table{grid-template-columns:1fr 1fr}.hud-button kbd{display:none}}
+@media(max-width:700px){
+ nav button{font-size:10px;padding:6px 4px;white-space:nowrap}
+ .home-copy .actions{gap:7px}.home-copy .actions button{padding:12px 13px;font-size:11px;min-width:0}
+ .map-layout{display:flex;top:185px;bottom:48px;overflow:auto;padding-bottom:8px;gap:10px}
+ .map-frame{height:clamp(296px,49vh,445px);min-height:296px;flex:none;padding:7px;gap:6px}
+ .map-head,.map-legend{padding:6px 7px}.map-legend{font-size:9px;gap:8px}
+ .mission-side{display:flex;flex-direction:column;overflow:visible;flex:none}.mission-list{overflow:visible}.mission-detail{overflow:visible}
+ .map-pin{width:25px;height:25px;font-size:12px}
+ #guide .guide-scroll{inset:108px 0 0;padding:12px 3vw 25px}.guide-heading .primary{position:static}.guide-grid{grid-template-columns:1fr}.guide-heading p{font-size:14px}
+ .flight-help{display:none}.flight-status{font-size:10px;padding:5px 7px;margin:2px auto}.touch-controls{gap:3px}.touch-controls button{height:33px;width:30px;font-size:13px}.touch-controls small{font-size:6px}
+ #tour-card{padding:15px}#tour-card h3{font-size:28px}#tour-card p{font-size:13px}
+}
+@media(max-height:650px) and (min-width:701px){.map-layout{top:151px;bottom:55px}.mission-detail{padding:9px}.mission-detail h3{font-size:23px}.mission-detail p{margin:5px 0;font-size:12px}.mission-detail .primary{margin-top:7px;padding:8px}.mission-tip{font-size:11px!important}.mission-tags{margin:4px 0!important}.guide-heading .primary{position:static}}
