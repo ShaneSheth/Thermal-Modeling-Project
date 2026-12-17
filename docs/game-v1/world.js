@@ -2,6 +2,7 @@
 // The displayed aircraft is a stylized game asset, not a scaled engineering CAD model.
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js';
 export {T};
+import {createCanvasRenderer} from './canvas-renderer.js';
 import {EXTENT,LANDMARKS,clamp,smooth,bump,groundHeight} from './terrain.js';
 export {EXTENT,LANDMARKS,groundHeight};
 export const obstacles=[];
@@ -61,7 +62,7 @@ function makeTerrain(scene){
  const p=geo.attributes.position,colors=[];
  for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i),h=groundHeight(x,z);p.setY(i,h);const c=landColor(x,z,h);colors.push(c.r,c.g,c.b)}
  geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));geo.computeVertexNormals();
- const o=new T.Mesh(geo,new T.MeshStandardMaterial({vertexColors:true,roughness:1}));o.receiveShadow=true;scene.add(o);
+ const o=new T.Mesh(geo,new T.MeshStandardMaterial({vertexColors:true,roughness:1}));o.receiveShadow=true;o.userData.terrain=true;scene.add(o);
 }
 const cityGrid={minX:-20,minZ:-10,step:105,count:7};
 const buildingLayouts=[];
@@ -278,22 +279,46 @@ function batchStatic(root,exclude=[]){
  }
 }
 export function createVisuals(host,test=false){
- const renderer=new T.WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance',preserveDrawingBuffer:test});
- renderer.setPixelRatio(Math.min(devicePixelRatio,test?1:1.6));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=!test;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;host.appendChild(renderer.domElement);
+ let renderer;
+ const forceCanvas=new URLSearchParams(location.search).get('graphics')==='compat';
+ function createRenderer(compat=false){
+  if(!compat){
+   for(const opts of [{antialias:true,powerPreference:'high-performance'},{antialias:false,powerPreference:'default',failIfMajorPerformanceCaveat:false}]){
+    try{
+     const r=new T.WebGLRenderer({...opts,alpha:false,preserveDrawingBuffer:test});
+     r.setPixelRatio(Math.min(devicePixelRatio,test?1:1.6));r.setSize(innerWidth,innerHeight);
+     r.shadowMap.enabled=!test;r.shadowMap.type=T.PCFSoftShadowMap;r.outputColorSpace=T.SRGBColorSpace;r.toneMapping=T.ACESFilmicToneMapping;r.toneMappingExposure=1.08;
+     document.body.dataset.renderer='webgl';return r;
+    }catch(e){console.warn('WebGL setup unavailable:',e.message)}
+   }
+  }
+  const r=createCanvasRenderer(T);r.setSize(innerWidth,innerHeight);
+  document.body.dataset.renderer='canvas';return r;
+ }
+ renderer=createRenderer(forceCanvas);host.appendChild(renderer.domElement);
  const scene=new T.Scene();scene.fog=new T.FogExp2('#c8dfe7',.00036);const sun=lighting(scene);makeSky(scene);const water=makeWater(scene);makeTerrain(scene);makeRoads(scene);const city=makeCity(scene);makeNature(scene);makeAirport(scene);makeHarbor(scene);makeOutposts(scene);batchStatic(scene,city.cars.map(c=>c.mesh));
  const hangar=new T.Scene();lighting(hangar,true);makeHangar(hangar);batchStatic(hangar);
- const plane=aircraft(),garage=aircraft();scene.add(plane.mesh);hangar.add(garage.mesh);garage.mesh.position.y=1.77;
+ const plane=aircraft(),garage=aircraft();scene.add(plane.mesh);hangar.add(garage.mesh);plane.mesh.userData.dynamic=true;garage.mesh.userData.dynamic=true;garage.mesh.position.y=1.77;for(const c of city.cars)c.mesh.userData.dynamic=true;
  const camera=new T.PerspectiveCamera(60,innerWidth/innerHeight,.25,7800);const hc=new T.PerspectiveCamera(42,innerWidth/innerHeight,.1,150);const pos=new T.Vector3(),focus=new T.Vector3(),fwd=new T.Vector3();let current='home',angle=.73,pitch=.32,zoom=17.5,drag=null,manualOrbit=0,lastSkin=-1,lastCfg='';
- const ringGroup=new T.Group();scene.add(ringGroup);const ringMat=new T.MeshBasicMaterial({color:'#ffe48b',transparent:true,opacity:.88});
+ const ringGroup=new T.Group();scene.add(ringGroup);ringGroup.userData.dynamic=true;const ringMat=new T.MeshBasicMaterial({color:'#ffe48b',transparent:true,opacity:.88});
  const ring=new T.Mesh(new T.TorusGeometry(24,1.25,9,64),ringMat),ringInner=new T.Mesh(new T.TorusGeometry(22,.35,6,64),new T.MeshBasicMaterial({color:'#ffffff',transparent:true,opacity:.7}));ringGroup.add(ring,ringInner);
- const markerBeam=new T.Mesh(new T.CylinderGeometry(2.0,6.0,85,12,1,true),new T.MeshBasicMaterial({color:'#ffc94e',transparent:true,opacity:.15,depthWrite:false,side:T.DoubleSide}));scene.add(markerBeam);ringGroup.visible=markerBeam.visible=false;
+ const markerBeam=new T.Mesh(new T.CylinderGeometry(2.0,6.0,85,12,1,true),new T.MeshBasicMaterial({color:'#ffc94e',transparent:true,opacity:.15,depthWrite:false,side:T.DoubleSide}));scene.add(markerBeam);markerBeam.userData.dynamic=true;ringGroup.visible=markerBeam.visible=false;
  let targetObj=null;
  function target(t){targetObj=t;if(t){ringGroup.position.set(t.x,t.y,t.z);ringGroup.visible=true;markerBeam.position.set(t.x,t.y-36,t.z);markerBeam.visible=t.kind==='drop';if(t.kind==='drop'){ringGroup.rotation.x=Math.PI/2;ringGroup.scale.setScalar(1.2)}else{ringGroup.rotation.set(0,0,0);ringGroup.scale.setScalar(1)}}else ringGroup.visible=markerBeam.visible=false}
  function resize(){renderer.setSize(innerWidth,innerHeight);camera.clearViewOffset();camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();hc.aspect=camera.aspect;hc.updateProjectionMatrix();if(current==='home')camera.setViewOffset(innerWidth,innerHeight,-innerWidth*(innerWidth>700?.19:.08),0,innerWidth,innerHeight)}
  addEventListener('resize',resize);
- renderer.domElement.addEventListener('pointerdown',e=>{if(current!=='hangar')return;drag={x:e.clientX,y:e.clientY};renderer.domElement.setPointerCapture(e.pointerId);manualOrbit=Date.now()+7000});
- renderer.domElement.addEventListener('pointermove',e=>{if(!drag)return;angle-=(e.clientX-drag.x)*.008;pitch=clamp(pitch+(e.clientY-drag.y)*.006,.10,.85);drag={x:e.clientX,y:e.clientY}});
- renderer.domElement.addEventListener('pointerup',()=>drag=null);renderer.domElement.addEventListener('pointercancel',()=>drag=null);renderer.domElement.addEventListener('wheel',e=>{if(current==='hangar'){e.preventDefault();zoom=clamp(zoom+e.deltaY*.012,11,28);manualOrbit=Date.now()+7000}},{passive:false});
+ function bindCanvas(canvas){
+ canvas.addEventListener('pointerdown',e=>{if(current!=='hangar')return;drag={x:e.clientX,y:e.clientY};canvas.setPointerCapture(e.pointerId);manualOrbit=Date.now()+7000});
+ canvas.addEventListener('pointermove',e=>{if(!drag)return;angle-=(e.clientX-drag.x)*.008;pitch=clamp(pitch+(e.clientY-drag.y)*.006,.10,.85);drag={x:e.clientX,y:e.clientY}});
+ canvas.addEventListener('pointerup',()=>drag=null);canvas.addEventListener('pointercancel',()=>drag=null);canvas.addEventListener('wheel',e=>{if(current==='hangar'){e.preventDefault();zoom=clamp(zoom+e.deltaY*.012,11,28);manualOrbit=Date.now()+7000}},{passive:false});
+
+  canvas.addEventListener('webglcontextlost',e=>{
+   e.preventDefault();if(document.body.dataset.renderer!=='webgl'||renderer.domElement!==canvas)return;
+   console.warn('Graphics context lost; switching to compatibility graphics.');
+   renderer=createRenderer(true);canvas.replaceWith(renderer.domElement);bindCanvas(renderer.domElement);resize();
+  });
+ }
+ bindCanvas(renderer.domElement);
  function appearance(c,skin){const key=[c.motor,c.prop,c.cooling].join(',');if(skin!==lastSkin){plane.paint(skin);garage.paint(skin);lastSkin=skin}if(key!==lastCfg){plane.configure(c);garage.configure(c);lastCfg=key}}
  function switchScene(s){current=s;camera.clearViewOffset();if(s==='home'){const w=innerWidth,h=innerHeight;camera.setViewOffset(w,h,-w*(w>700?.19:.08),0,w,h)}if(s==='flight')camera.position.set(0,180,0);if(s!=='flight')target(null)}
  function update(dt,time,flight,cameraMode){
@@ -320,7 +345,7 @@ export function createVisuals(host,test=false){
   renderer.render(scene,camera);
  }
  function project(t){const v=new T.Vector3(t.x,t.y,t.z).project(camera);return {x:(v.x*.5+.5)*innerWidth,y:(-.5*v.y+.5)*innerHeight,visible:v.z>-1&&v.z<1&&Math.abs(v.x)<.93&&Math.abs(v.y)<.88}}
- return {renderer,appearance,switchScene,update,target,project};
+ return {get renderer(){return renderer},appearance,switchScene,update,target,project};
 }
 let mapBase=null;
 function baseMap(){

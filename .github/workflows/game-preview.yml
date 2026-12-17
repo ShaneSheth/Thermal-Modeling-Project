@@ -16,6 +16,10 @@ jobs:
           for f in docs/game-v1/*.js; do node --check "$f"; done
           node tests/game_core.mjs
   browser:
+    strategy:
+      fail-fast: false
+      matrix:
+        graphics: [webgl, compat]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -28,6 +32,8 @@ jobs:
           npm install --no-save --no-package-lock three@0.160.1 playwright
           npx playwright install --with-deps chromium
       - name: Exercise the game and capture screens
+        env:
+          GRAPHICS: ${{ matrix.graphics }}
         run: |
           python -m http.server 8765 --directory docs >/tmp/skybound-server.log 2>&1 &
           server_pid=$!
@@ -37,11 +43,11 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: skybound-game-screenshots
+          name: skybound-game-screenshots-${{ matrix.graphics }}
           path: game-preview/
           if-no-files-found: ignore
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: always() && matrix.graphics == 'webgl'
         with:
           name: skybound-preview-site
           path: |

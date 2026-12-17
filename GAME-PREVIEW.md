@@ -3,7 +3,7 @@
 A game-first revision of Aircraft Propulsion Workshop and Simulator. This experimental
 branch is separate from the original submission on main. Launch docs/index.html through
 an HTTP static server (python -m http.server 8000 --directory docs). No backend required.
-A WebGL browser and internet access for pinned Three.js 0.160.1 are required. Three.js is
+Internet access for pinned Three.js 0.160.1 is required. WebGL is preferred for the full visual experience; ordinary Canvas 2D is used automatically if WebGL context creation fails or a context is lost. Append ?graphics=compat to force the compatibility renderer. The software renderer uses the same scene, game physics, customization and mission logic with simplified geometry, lighting and materials. Three.js is
 MIT-licensed; the fictional aircraft, island, scenery, textures, and game UI are procedural.
 
 ## Play
@@ -48,6 +48,7 @@ npm install --no-save --no-package-lock three@0.160.1 playwright
 npx playwright install chromium
 python -m http.server 8765 --directory docs
 node tests/game_browser.mjs
+GRAPHICS=compat node tests/game_browser.mjs
 
 The test-only query parameter ?test=1 pauses automatic simulation advancement
 to allow deterministic browser tests; normal visits use live real-time play.

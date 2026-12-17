@@ -2,7 +2,8 @@ import {chromium} from 'playwright';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 fs.mkdirSync('game-preview',{recursive:true});
-const browser=await chromium.launch({headless:true,args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--disable-dev-shm-usage']});
+const compat=process.env.GRAPHICS==='compat';
+const browser=await chromium.launch({headless:true,args:compat?['--disable-webgl','--disable-webgl2','--disable-dev-shm-usage']:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--disable-dev-shm-usage']});
 const page=await browser.newPage({viewport:{width:1365,height:768},deviceScaleFactor:1});
 const errors=[];
 page.on('pageerror',e=>errors.push(e.message));
@@ -12,6 +13,7 @@ try{
  await page.goto('http://127.0.0.1:8765/?test=1',{waitUntil:'domcontentloaded'});
  await page.waitForFunction(()=>document.body.dataset.ready==='true'||document.querySelector('#loaderror').textContent,{}, {timeout:60000});
  assert.equal(await page.locator('#loaderror').textContent(),'');
+ assert.equal(await page.locator('body').getAttribute('data-renderer'),compat?'canvas':'webgl');
  await page.waitForTimeout(800);await page.screenshot({path:'game-preview/01-title.png',timeout:60000});
  await page.locator('#nav [data-screen=hangar]').click();
  await page.locator('[data-cat=cooling]').click();await page.locator('[data-option="2"]').click();
@@ -48,6 +50,6 @@ try{
  await page.setViewportSize({width:390,height:844});await page.waitForTimeout(400);await page.screenshot({path:'game-preview/07-mobile-hangar.png',timeout:60000});
  await page.locator('#nav [data-screen=map]').click();await page.screenshot({path:'game-preview/08-mobile-map.png',timeout:60000});
  assert.deepEqual(errors,[]);
- console.log('Chromium game interaction, quiz, harbor delivery, rewards, persistence and mobile viewport passed.');
+ console.log((compat?'No-WebGL compatibility':'WebGL')+' browser game interaction, quiz, harbor delivery, rewards, persistence and mobile viewport passed.');
 }catch(e){console.error('Browser errors:',errors);await page.screenshot({path:'game-preview/failure.png',timeout:60000}).catch(()=>{});throw e}
 finally{await browser.close()}
