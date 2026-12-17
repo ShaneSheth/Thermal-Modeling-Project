@@ -8,14 +8,13 @@ MIT-licensed; the fictional aircraft, island, scenery, textures, and game UI are
 
 ## Play
 - Select a job at Dispatch, or enter the Hangar to change motor, battery, ESC,
-  propeller, cooling and livery. The default airborne launch has navigation
-  assist on; manual steering disables assist.
+  propeller, cooling and livery. Every normal flight begins on the Solara runway with automatic takeoff and climb-out, then navigation assist takes over; manual steering disables assist. The walkthrough uses a frozen airborne demonstration.
 - W/Up climbs, S/Down descends, A/Left turns left, D/Right turns right, E increases power and Q decreases it. V toggles the cooling vent,
   C cycles camera, F toggles navigation assist, Space drops cargo,
   P/Escape pauses. HUD buttons and touch controls are also available.
 - Five jobs plus free flight. Fly marked checkpoints; drop cargo in the
   indicated altitude, speed and distance range. Assist releases cargo
-  automatically. Free flight can finish from pause or land at the airfield.
+  automatically. A wide external camera shows the crate falling, the parachute opening and package touchdown before scoring. Island Hopper automatically approaches, lands and rolls to a stop on the runway. Free flight can finish from pause or land at the airfield.
 - The 27-question bank places mission-specific and occasional thermal challenges during flight, avoids repeats within an attempt, and prioritizes questions not recently shown in previous attempts. Each pauses flight, awards engineering XP for correct answers, and explains the principle. Mission briefings include a practical engineering tip, and the Flight Guide has core thermodynamics notes. Jobs award stars, credits and XP; credits
   buy additional liveries. Progress is saved locally on this browser.
 - Engineering Diagnostics includes the original bench model and live flight
@@ -29,10 +28,10 @@ The game-core module uses that model to solve thrust, current, shaft power,
 losses, battery SOC and temperatures at each 0.025 s substep. The simplified
 3D point-mass motion, safety assistance, 94°C power derating, 120°C thermal
 shutdown, 60°C classroom target, delivery zones, and scoring are game rules,
-not a real aircraft certification model. Flight begins airborne for accessibility.
+not a real aircraft certification model. Takeoff, landing and package parachute trajectories are scripted arcade guidance; the original thermal and electrical equations continue at every simulation step.
 Cooling options and the flight vent multiply the modeled exposed-component
 convection coefficient, not measured airflow. No aerodynamic drag penalty
-for cooling is implemented. The visual airframe uses a streamlined procedural fuselage, rounded airfoil-inspired wings, visible flight control seams, cabin, landing gear and AME310 registration markings. It is still an illustrative game asset and is not a scaled or validated CAD model.
+for cooling is implemented. The visual airframe uses a lengthened tapered procedural fuselage, rounded airfoil-inspired wings, individual cabin windows, panel lines, tricycle landing gear and correctly oriented AME310 wing registrations. It is still an illustrative game asset and is not a scaled or validated CAD model.
 No experimental hardware validation is claimed.
 
 The main branch and its GitHub Pages deployment are unchanged. To create

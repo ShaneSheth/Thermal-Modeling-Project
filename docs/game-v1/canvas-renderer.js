@@ -105,10 +105,10 @@ export function createCanvasRenderer(T){
   const cx=width/2,cy=height/2,fx=pr[0]*cx,fy=pr[5]*cy,ox=pr[8]*cx,oy=pr[9]*cy;
   const toView=([x,y,z])=>[me[0]*x+me[4]*y+me[8]*z+me[12],me[1]*x+me[5]*y+me[9]*z+me[13],-(me[2]*x+me[6]*y+me[10]*z+me[14])];
   const project=p=>[cx-ox+fx*p[0]/p[2],cy+oy-fy*p[1]/p[2]];
-  const sky=ctx.createLinearGradient(0,0,0,height);sky.addColorStop(0,hangar?'#263d50':'#448dc9');sky.addColorStop(.65,hangar?'#1b2e3d':'#c1e2ed');sky.addColorStop(1,hangar?'#172734':'#e1efe9');ctx.fillStyle=sky;ctx.fillRect(0,0,width,height);
+  const sky=ctx.createLinearGradient(0,0,0,height);sky.addColorStop(0,hangar?'#263d50':'#258cca');sky.addColorStop(.65,hangar?'#1b2e3d':'#bce8f0');sky.addColorStop(1,hangar?'#172734':'#e1efe9');ctx.fillStyle=sky;ctx.fillRect(0,0,width,height);
   if(!hangar){
    camera.getWorldDirection(camDirection);const horizon=clamp(cy+oy+fy*camDirection.y/Math.max(.05,Math.hypot(camDirection.x,camDirection.z)),0,height);
-   const sea=ctx.createLinearGradient(0,horizon,0,Math.max(horizon+1,height));sea.addColorStop(0,'#80b6c3');sea.addColorStop(1,'#267e9f');ctx.fillStyle=sea;ctx.fillRect(0,horizon,width,height-horizon);
+   const sea=ctx.createLinearGradient(0,horizon,0,Math.max(horizon+1,height));sea.addColorStop(0,'#71c9d7');sea.addColorStop(1,'#147fa8');ctx.fillStyle=sea;ctx.fillRect(0,horizon,width,height-horizon);
   }
   const queue=[];
   for(const d of [...cache.stat,...cache.dyn]){
@@ -129,7 +129,7 @@ export function createCanvasRenderer(T){
     let light=.72+.34*clamp((-.42*nx+.78*ny+.44*nz)/mag,-.65,1);
     if(d.terrain)light=.95+.11*clamp(ny/mag,-1,1);
     if(d.material.isMeshBasicMaterial)light=1;
-    const fog=hangar?clamp((depth-32)/95,0,.6):clamp(1-Math.exp(-Math.max(0,depth-110)*.00039),0,.78),base=f.rgb||d.rgb,haze=hangar?[35,54,67]:[186,216,225],rgb=base.map((v,i)=>Math.round(clamp(v*light*(1-fog)+haze[i]*fog,0,255)));
+    const fog=hangar?clamp((depth-32)/95,0,.6):clamp(1-Math.exp(-Math.max(0,depth-110)*.00029),0,.78),base=f.rgb||d.rgb,haze=hangar?[35,54,67]:[186,216,225],rgb=base.map((v,i)=>Math.round(clamp(v*light*(1-fog)+haze[i]*fog,0,255)));
     const face={points:p,depth,color:'rgb('+rgb.join(',')+')',opacity:d.material.transparent?d.material.opacity:1,area:Math.abs(cross)/2,fog};
     // Ground is drawn first; avoid distant terrain triangles covering nearby buildings.
     if(d.terrain)face.depth+=.4;

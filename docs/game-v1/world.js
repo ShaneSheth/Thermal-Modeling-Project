@@ -7,14 +7,14 @@ import {EXTENT,LANDMARKS,clamp,smooth,bump,groundHeight} from './terrain.js';
 export {EXTENT,LANDMARKS,groundHeight};
 export const obstacles=[];
 function landColor(x,z,h){
- if(h<1)return new T.Color('#cfb583');
- if(h<5)return new T.Color('#e9cb8b');
+ if(h<1)return new T.Color('#dbbf86');
+ if(h<5)return new T.Color('#ffdc94');
  const dry=smooth(.13,.64,bump(x,z,700,-680,440,360));
- let c=new T.Color('#78ae61').lerp(new T.Color('#d3a260'),dry);
- c.lerp(new T.Color('#4f865e'),smooth(42,102,h));
- c.lerp(new T.Color('#8c9580'),smooth(103,145,h));
- c.lerp(new T.Color('#e8e6cf'),smooth(146,175,h));
- return c.multiplyScalar(.91+.10*Math.sin(x*.036+z*.019)+.07*Math.cos(z*.045));
+ let c=new T.Color('#72ae42').lerp(new T.Color('#d48d4c'),dry);
+ c.lerp(new T.Color('#2f7850'),smooth(42,102,h));
+ c.lerp(new T.Color('#888679'),smooth(103,145,h));
+ c.lerp(new T.Color('#e9e1d0'),smooth(146,175,h));
+ return c.multiplyScalar(.91+.12*Math.sin(x*.036+z*.019)+.09*Math.cos(z*.045)+.045*Math.sin(x*.13-z*.17));
 }
 const mat=(color,roughness=.82,metalness=0)=>new T.MeshStandardMaterial({color,roughness,metalness});
 const asphalt=mat('#444d53'),concrete=mat('#b1aaa0'),white=mat('#f9f2d7'),yellow=mat('#f8b842');
@@ -42,7 +42,7 @@ function facade(base,windows,seed){
 }
 function makeSky(scene){
  const sky=new T.Mesh(new T.SphereGeometry(4400,40,24),new T.ShaderMaterial({
- side:T.BackSide,depthWrite:false,uniforms:{top:{value:new T.Color('#3b91d6')},horizon:{value:new T.Color('#d5e7ec')},sun:{value:new T.Vector3(-.48,.72,.4).normalize()}},
+ side:T.BackSide,depthWrite:false,uniforms:{top:{value:new T.Color('#237dcc')},horizon:{value:new T.Color('#d7f0f5')},sun:{value:new T.Vector3(-.48,.72,.4).normalize()}},
  vertexShader:'varying vec3 vDir; void main(){vDir=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
  fragmentShader:'varying vec3 vDir; uniform vec3 top; uniform vec3 horizon; uniform vec3 sun; void main(){vec3 d=normalize(vDir);float h=max(d.y,0.);vec3 col=mix(horizon,top,pow(h,.53));float s=pow(max(dot(d,sun),0.),30.);col+=vec3(1.,.71,.35)*s*.22;col=mix(col,vec3(1.,.96,.78),smoothstep(.9991,.9996,dot(d,sun)));gl_FragColor=vec4(col,1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}'
  }));sky.renderOrder=-10;scene.add(sky);
@@ -54,11 +54,11 @@ function makeSky(scene){
  return cloudGroup;
 }
 function makeWater(scene){
- const material=new T.ShaderMaterial({uniforms:{time:{value:0},shallow:{value:new T.Color('#55bac0')},deep:{value:new T.Color('#216d9b')},extent:{value:1400}},vertexShader:'varying vec3 vP; void main(){vP=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.);}',fragmentShader:'varying vec3 vP;uniform float time;uniform vec3 shallow;uniform vec3 deep;uniform float extent;void main(){float r=length(vP.xz/vec2(1290.,1130.));float k=smoothstep(.9,1.85,r);vec3 c=mix(shallow,deep,k);float w=sin(vP.x*.043+vP.z*.016+time*.9)*sin(vP.z*.053-vP.x*.019-time*.65);float w2=sin(vP.x*.091+vP.z*.075-time*.7);c+=vec3(.08,.13,.13)*w*.18+vec3(.14,.18,.16)*pow(max(w*w2,0.),7.)*.6;float haze=smoothstep(1400.,3800.,distance(cameraPosition.xz,vP.xz));c=mix(c,vec3(.52,.69,.74),haze*.7);gl_FragColor=vec4(c,1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}'});
+ const material=new T.ShaderMaterial({uniforms:{time:{value:0},shallow:{value:new T.Color('#20b9ba')},deep:{value:new T.Color('#075e9f')},extent:{value:1400}},vertexShader:'varying vec3 vP; void main(){vP=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.);}',fragmentShader:'varying vec3 vP;uniform float time;uniform vec3 shallow;uniform vec3 deep;uniform float extent;void main(){float r=length(vP.xz/vec2(1290.,1130.));float k=smoothstep(.9,1.85,r);vec3 c=mix(shallow,deep,k);float w=sin(vP.x*.043+vP.z*.016+time*.9)*sin(vP.z*.053-vP.x*.019-time*.65);float w2=sin(vP.x*.091+vP.z*.075-time*.7);c+=vec3(.08,.13,.13)*w*.18+vec3(.14,.18,.16)*pow(max(w*w2,0.),7.)*.6;float haze=smoothstep(1400.,3800.,distance(cameraPosition.xz,vP.xz));c=mix(c,vec3(.38,.66,.76),haze*.55);gl_FragColor=vec4(c,1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}'});
  const o=new T.Mesh(new T.PlaneGeometry(10000,10000),material);o.rotation.x=-Math.PI/2;o.position.y=.1;scene.add(o);return material;
 }
 function makeTerrain(scene){
- const geo=new T.PlaneGeometry(3500,3500,170,170);geo.rotateX(-Math.PI/2);
+ const geo=new T.PlaneGeometry(3500,3500,210,210);geo.rotateX(-Math.PI/2);
  const p=geo.attributes.position,colors=[];
  for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i),h=groundHeight(x,z);p.setY(i,h);const c=landColor(x,z,h);colors.push(c.r,c.g,c.b)}
  geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));geo.computeVertexNormals();
@@ -120,7 +120,7 @@ function treeAt(g,x,z,y,scale=1,variant=0){
 }
 function makeNature(scene){
  const r=rng(244),trees=[],rocks=[],palms=[];
- for(let i=0;i<850;i++){
+ for(let i=0;i<1500;i++){
   const x=(r()-.5)*2640,z=(r()-.5)*2300,h=groundHeight(x,z);
   if(h<8||h>154||Math.abs(x+480)<290&&Math.abs(z+790)<380||x>-90&&x<790&&z>-80&&z<790||Math.abs(x-690)<240&&Math.abs(z+680)<240||Math.abs(x-970)<190&&Math.abs(z-480)<230)continue;
   if(bump(x,z,650,-650,440,390)>.35){if(r()<.3)rocks.push([x,h,z,2+r()*5]);continue}
@@ -129,7 +129,7 @@ function makeNature(scene){
  }
  // Batched scenery keeps the open world responsive.
  const o=new T.Object3D();const tr=new T.InstancedMesh(new T.CylinderGeometry(.45,.8,6,7),treeTrunk,trees.length),le=new T.InstancedMesh(new T.IcosahedronGeometry(1,1),mat('#ffffff'),trees.length);
- for(let i=0;i<trees.length;i++){const [x,y,z,s,v]=trees[i];o.position.set(x,y+3*s,z);o.rotation.set(0,0,0);o.scale.setScalar(s);o.updateMatrix();tr.setMatrixAt(i,o.matrix);o.position.set(x,y+8*s,z);o.rotation.y=v*6;o.scale.set(4.9*s,6.5*s,4.6*s);o.updateMatrix();le.setMatrixAt(i,o.matrix);le.setColorAt(i,new T.Color(['#3e7c50','#538f52','#6ca65d','#36754c'][Math.floor(v*4)]))}
+ for(let i=0;i<trees.length;i++){const [x,y,z,s,v]=trees[i];o.position.set(x,y+3*s,z);o.rotation.set(0,0,0);o.scale.setScalar(s);o.updateMatrix();tr.setMatrixAt(i,o.matrix);o.position.set(x,y+8*s,z);o.rotation.y=v*6;o.scale.set(4.9*s,6.5*s*(y>90?1.24:1),4.6*s);o.updateMatrix();le.setMatrixAt(i,o.matrix);le.setColorAt(i,new T.Color(['#226a43','#398b42','#76af39','#2b7048'][Math.floor(v*4)]))}
  tr.castShadow=true;le.castShadow=true;le.receiveShadow=true;scene.add(tr,le);
  const ro=new T.InstancedMesh(new T.IcosahedronGeometry(1,0),mat('#b6a28b'),rocks.length);for(let i=0;i<rocks.length;i++){const [x,y,z,s]=rocks[i];o.position.set(x,y+s*.25,z);o.scale.set(s,s*.6,s*.8);o.rotation.set(r(),r(),r());o.updateMatrix();ro.setMatrixAt(i,o.matrix)}scene.add(ro);
  const pg=new T.Group();scene.add(pg);const leaf=mat('#41874f'),trunk=mat('#ad8b5d');
@@ -187,6 +187,47 @@ function makeOutposts(scene){
  }
  const l=LANDMARKS.island,y=groundHeight(l.x,l.z);cyl(g,4,7,31,l.x,y+15,l.z,white,16);for(let i=0;i<3;i++)cyl(g,4.5-i*.15,4.6-i*.15,3,l.x,y+6+i*10,l.z,red,16);cyl(g,6,6,6,l.x,y+34,l.z,mat('#76c4cb',.25,.2),16);cyl(g,1,7,5,l.x,y+39,l.z,red,16);
 }
+// Coastal life beyond the job markers. Details are placed away from the runway
+// and main delivery corridors. Animated objects are shared by both renderers.
+function makeIslandLife(scene){
+ const g=new T.Group();scene.add(g);const r=rng(713),cream=mat('#fff0ce'),wood=mat('#bd8950'),blue=mat('#207d9b',.5),red=mat('#d7653c'),green=mat('#558b43'),stone=mat('#bea985'),dark=mat('#375860'),sand=mat('#f1c583');
+ const houses=[cream,stone,mat('#e6b87f'),mat('#edab96')];
+ // A small terraced coastal village.
+ for(let i=0;i<24;i++){
+  const x=-1050+(i%6)*37,z=-430+Math.floor(i/6)*42,h=groundHeight(x,z);if(h<3||h>42)continue;
+  const m=houses[i%4],w=13+r()*4,d=14+r()*4,height=7+r()*4;
+  box(g,w,height,d,x,h+height/2,z,m);
+  const roofA=box(g,w*.58,1.05,d+2,x-w*.22,h+height+1.1,z,red);roofA.rotation.z=.36;const roofB=box(g,w*.58,1.05,d+2,x+w*.22,h+height+1.1,z,red);roofB.rotation.z=-.36;
+  for(const j of [-1,1])box(g,2.8,3,.18,x+j*w*.25,h+height*.62,z+d/2+.12,blue,false);
+  box(g,2.2,3.8,.2,x,h+1.9,z+d/2+.14,wood,false);
+  obstacles.push({x,z,w,d,top:h+height+2});
+ }
+ // Colorful crop fields and orchards, low to the ground.
+ for(let i=0;i<5;i++)for(let j=0;j<10;j++){
+  const x=-260+i*23,z=560+j*12,h=groundHeight(x,z);
+  if(h<4||h>60)continue;
+  surface(g,19,9,x,z,(i+j)%3?green:sand,h+.12);
+ }
+ // Offshore traffic with bright sails and wakes.
+ const boats=[];
+ for(let i=0;i<9;i++){
+  const a=(i/9)*Math.PI*2+.13,rad=1510+(i%3)*130,x=Math.cos(a)*rad,z=Math.sin(a)*rad*.88;
+  if(groundHeight(x,z)>0)continue;
+  const boat=new T.Group();boat.userData.dynamic=true;scene.add(boat);boat.position.set(x,.65,z);boat.rotation.y=a+Math.PI/2;
+  const hull=new T.Mesh(new T.CylinderGeometry(2.3,1.25,12,6),i%2?red:blue);hull.rotation.x=Math.PI/2;hull.scale.x=.72;hull.scale.z=.42;hull.position.y=.1;boat.add(hull);
+  box(boat,3.1,.5,9,0,.6,0,cream,false);beam(boat,[0,.8,0],[0,10,0],.13,dark);
+  const sail=new T.BufferGeometry();sail.setAttribute('position',new T.Float32BufferAttribute([0,9.7,0,0,1.3,0,0,1.3,-5.2],3));sail.computeVertexNormals();boat.add(new T.Mesh(sail,new T.MeshStandardMaterial({color:i%3?'#fff6dc':'#f6b846',side:T.DoubleSide,roughness:.8})));
+  const wake=box(boat,2.8,.02,15,0,-.44,-12,new T.MeshBasicMaterial({color:'#c9f9f6',transparent:true,opacity:.30}),false);
+  boats.push({mesh:boat,x,z,a,speed:1.3+r()});
+ }
+ // Distant island silhouettes provide a backdrop without expanding the playable map.
+ for(let i=0;i<5;i++){
+  const a=.48+i*1.21,rad=2550+(i%2)*390,x=Math.cos(a)*rad,z=Math.sin(a)*rad;
+  ball(g,165+r()*100,33+r()*25,105+r()*80,x,-14,z,mat('#609b86'),false);
+  ball(g,90+r()*80,48+r()*75,92+r()*65,x-35,-13,z+22,mat('#4e8b7d'),false);
+ }
+ return boats;
+}
 export const PAINTS=[{name:'Sunburst',body:'#f7ad38',wing:'#eee6d6',accent:'#294d68',canopy:'#234b64'},{name:'Ocean Racer',body:'#319bc5',wing:'#f2f1e6',accent:'#ffcb59',canopy:'#274b6d'},{name:'Crimson Ace',body:'#e95c4d',wing:'#f5e7d9',accent:'#28374e',canopy:'#3a4e62'},{name:'Pine Scout',body:'#74a05e',wing:'#f0dfb6',accent:'#254c43',canopy:'#2b5260'},{name:'Midnight',body:'#273a53',wing:'#74899d',accent:'#f4cc77',canopy:'#203449'},{name:'Aurora',body:'#b889e8',wing:'#f2e7fb',accent:'#35d5b6',canopy:'#4a557b'}];
 function fuselageGeo(rings,n=28){
  const pos=[],idx=[];
@@ -224,31 +265,47 @@ function registration(g,text,origin,along,up,size,m){
  }
 }
 function aircraft(){
- const g=new T.Group(),body=mat('#f7ad38',.33,.11),wing=mat('#eee6d6',.43,.06),accent=mat('#294d68',.41,.09),glass=mat('#234b64',.17,.5),rubber=mat('#242b31'),metal=mat('#b9c9ca',.27,.76),dark=mat('#28353b',.55,.12);
+ const g=new T.Group(),body=mat('#f7ad38',.28,.24),wing=mat('#eee6d6',.37,.18),accent=mat('#294d68',.33,.18),glass=mat('#234b64',.19,.58),rubber=mat('#242b31'),metal=mat('#b9c9ca',.27,.76),dark=mat('#28353b',.55,.12);
  body.side=wing.side=accent.side=T.DoubleSide;
  const add=(geo,m)=>{const o=new T.Mesh(geo,m);o.castShadow=true;o.receiveShadow=true;g.add(o);return o};
- add(fuselageGeo([[-2.8,.03,.035,.17],[-2.4,.19,.2,.1],[-1.7,.36,.37,.02],[-.7,.58,.64,0],[.3,.65,.68,0],[1.2,.58,.58,-.02],[1.8,.49,.47,-.02],[2.15,.42,.42,0],[2.22,.02,.03,0]]),body);
- // Streamlined four-place-style cabin, integrated windshield and trim.
- const lower=ball(g,.565,.285,1.48,0,-.28,.16,accent);lower.rotation.x=.04;
- add(fuselageGeo([[-1.45,.02,.02,.36],[-1.15,.32,.19,.59],[-.65,.48,.36,.61],[.1,.49,.39,.60],[.78,.41,.27,.53],[1.08,.16,.10,.43],[1.16,.02,.02,.36]],32),glass);
- const cabinFrame=mat('#303b42',.58,.18);
+ // Lengthened single-engine utility aircraft: tapered tail cone, sculpted cabin,
+ // panelized glazing, a separate cowling, and tricycle landing gear.
+ add(fuselageGeo([[-3.22,.035,.04,.16],[-2.92,.16,.16,.12],[-2.42,.26,.24,.08],[-1.65,.38,.37,.035],[-.95,.53,.60,.07],[-.48,.59,.66,.10],[.22,.61,.65,.085],[.93,.57,.54,.015],[1.48,.49,.46,-.025],[2.15,.44,.42,-.035],[2.40,.35,.35,-.025],[2.47,.05,.05,-.015]],40),body);
+ // Raised opaque cabin roof and independent curved windows, with body-colored pillars.
+ add(fuselageGeo([[-1.52,.12,.06,.43],[-1.18,.34,.17,.59],[-.72,.46,.25,.70],[.04,.46,.26,.70],[.68,.40,.18,.59],[1.03,.22,.08,.46],[1.17,.03,.02,.39]],36),body);
+ const windowGeo=(points)=>{
+  const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(points.flat(),3));geo.setIndex([0,1,2,0,2,3]);geo.computeVertexNormals();return geo
+ };
+ glass.side=T.DoubleSide;
  for(const side of [-1,1]){
-  beam(g,[side*.35,.72,-.93],[side*.42,.94,-.47],.024,cabinFrame);
-  beam(g,[side*.42,.94,-.47],[side*.44,.54,-.45],.024,cabinFrame);
-  beam(g,[side*.43,.91,.37],[side*.45,.55,.43],.025,cabinFrame);
-  beam(g,[side*.47,.58,-.89],[side*.46,.58,.75],.025,body);
-  box(g,.02,.065,.17,side*.565,.26,-.52,metal,false);
+  // Four-sided side glazing follows the cabin's shoulder; dark windshield wraps forward.
+  const x=side;
+  add(windowGeo([[x*.43,.74,-1.02],[x*.50,.76,-.37],[x*.58,.48,-.37],[x*.48,.44,-1.02]]),glass);
+  add(windowGeo([[x*.50,.78,-.27],[x*.48,.77,.34],[x*.555,.47,.45],[x*.585,.47,-.27]]),glass);
+  add(windowGeo([[x*.46,.79,.39],[x*.10,.93,.45],[x*.06,.49,1.13],[x*.48,.47,.82]]),glass);
+  const trimMat=accent;
+  beam(g,[x*.49,.46,-1.12],[x*.55,.46,.80],.024,trimMat);
+  beam(g,[x*.49,.77,-.32],[x*.58,.47,-.32],.024,body);
+  beam(g,[x*.45,.78,.38],[x*.55,.47,.48],.024,body);
+  beam(g,[x*.43,.74,-1.03],[x*.49,.44,-1.05],.018,body);
+  // Door outline and polished latch, separate exhaust/cooling vents.
+  beam(g,[x*.59,.43,-.28],[x*.60,-.29,-.30],.012,dark);
+  beam(g,[x*.56,.44,.50],[x*.56,-.29,.48],.012,dark);
+  beam(g,[x*.60,-.29,-.30],[x*.56,-.29,.48],.011,dark);
+  box(g,.022,.045,.15,x*.612,.24,-.20,metal,false);
+  for(let j=0;j<4;j++)box(g,.024,.07,.12,x*.475,.03,1.32+j*.15,dark,false);
  }
- beam(g,[-.40,.91,.34],[0,1.00,.28],.023,cabinFrame);beam(g,[0,1.00,.28],[.40,.91,.34],.023,cabinFrame);
- beam(g,[0,.98,.28],[0,.64,1.02],.021,cabinFrame);
+ beam(g,[0,.935,.44],[0,.49,1.15],.017,body);
+ // A lower fuselage cheatline and narrow metallic firewall seam.
+ add(fuselageGeo([[-2.75,.185,.09,.025],[-1.55,.402,.15,-.15],[-.75,.575,.17,-.22],[.25,.61,.16,-.18],[1.15,.54,.14,-.17],[1.82,.455,.12,-.16]],32),accent);
  for(let side of [-1,1]){
   const stations=[[side*.38,.05,1.93,-.03,.21],[side*1.5,-.05,1.85,.045,.19],[side*2.7,-.28,1.57,.12,.15],[side*3.65,-.46,1.22,.18,.11],[side*4.06,-.56,.89,.215,.07],[side*4.17,-.62,.56,.23,.045]];
   add(wingGeo(stations),wing);add(wingGeo([[side*3.70,-.47,1.20,.187,.116],[side*4.06,-.56,.90,.22,.076],[side*4.18,-.62,.57,.233,.047]]),accent);
-  add(wingGeo([[side*.14,-2.09,.89,.27,.07],[side*1.42,-2.27,.60,.38,.052],[side*1.65,-2.34,.32,.4,.026]]),wing);
-  beam(g,[side*.29,-.4,.45],[side*.94,-.94,.42],.08,metal);beam(g,[side*.23,-.46,.91],[side*.94,-.94,.42],.052,metal);
-  const wheel=cyl(g,.29,.29,.19,side*.97,-.93,.42,rubber,20);wheel.rotation.z=Math.PI/2;
-  const hub=cyl(g,.15,.15,.2,side*.97,-.93,.42,metal,12);hub.rotation.z=Math.PI/2;
-  const fair=ball(g,.18,.34,.55,side*.97,-.83,.42,accent);fair.rotation.x=-.12;
+  add(wingGeo([[side*.14,-2.66,.95,.24,.08],[side*1.42,-2.81,.62,.33,.052],[side*1.65,-2.88,.32,.35,.026]]),wing);
+  beam(g,[side*.29,-.4,-.46],[side*.94,-.94,-.56],.055,metal);beam(g,[side*.23,-.46,-.15],[side*.94,-.94,-.56],.040,metal);
+  const wheel=cyl(g,.29,.29,.19,side*.97,-.93,-.56,rubber,20);wheel.rotation.z=Math.PI/2;
+  const hub=cyl(g,.15,.15,.2,side*.97,-.93,-.56,metal,12);hub.rotation.z=Math.PI/2;
+  const brake=cyl(g,.10,.10,.065,side*1.08,-.93,-.56,dark,12);brake.rotation.z=Math.PI/2;
   const light=new T.MeshStandardMaterial({color:side>0?'#ff5749':'#73ff89',emissive:side>0?'#ff3020':'#27df60',emissiveIntensity:1});
   ball(g,.09,.055,.13,side*4.1,.27,-.28,light,false);
   // contrasting swept stripes follow the wings' outline.
@@ -260,13 +317,13 @@ function aircraft(){
   beam(g,[side*3.6,.25,-.68],[side*3.6,.25,-1.05],.014,dark);
   beam(g,[side*1.15,.095,.84],[side*3.57,.212,.14],.017,accent);
   // Registration mark painted onto the upper wing, readable from above.
-  registration(g,'AME310',[side*2.17,.265,-.13],[1,0,0],[0,0,1],.35,dark);
+  registration(g,'AME310',[side*2.17,.255,-.13],[-1,0,0],[0,0,1],.35,dark);
   for(let i=0;i<3;i++)box(g,.021,.08,.26,side*.53,.01,1.4-i*.22,dark,false);
  }
  // Vertical tail, rounded rudder and tail-wheel.
  
  // Tail stations use vertical axis: a custom side-profile extrusion.
- const shape=new T.Shape();shape.moveTo(-2.64,.24);shape.lineTo(-2.79,1.52);shape.quadraticCurveTo(-2.7,1.8,-2.47,1.75);shape.lineTo(-1.58,.27);shape.closePath();
+ const shape=new T.Shape();shape.moveTo(-3.14,.22);shape.lineTo(-3.11,1.41);shape.quadraticCurveTo(-3.01,1.66,-2.77,1.59);shape.lineTo(-1.95,.25);shape.closePath();
  const fin=new T.ExtrudeGeometry(shape,{depth:.12,bevelEnabled:true,bevelThickness:.045,bevelSize:.045,bevelSegments:2,steps:1});fin.rotateY(-Math.PI/2);fin.translate(.06,0,0);add(fin,accent);
  // Side registration below the cabin on a contrasting trim plate.
  for(const side of [-1,1]){
@@ -275,17 +332,17 @@ function aircraft(){
   registration(g,'AME310',[side*.602,-.09,.18],[0,0,-side],[0,1,0],.225,regMat);
  }
  const finReg=mat('#f8f5e9',.75);
- for(const side of [-1,1])registration(g,'AME310',[side*.117,.68,-2.28],[0,0,-side],[0,1,0],.11,finReg);
- beam(g,[0,1.62,-2.58],[0,.42,-2.44],.017,dark);
- beam(g,[0,.39,-2.80],[0,.39,-2.64],.03,metal);
- beam(g,[0,-.22,-2.37],[0,-.56,-2.51],.045,metal);const tw=cyl(g,.14,.14,.10,0,-.57,-2.51,rubber,12);tw.rotation.z=Math.PI/2;
- const cowling=cyl(g,.45,.51,.32,0,0,1.94,body,28);cowling.rotation.x=Math.PI/2;ball(g,.40,.40,.37,0,0,2.22,metal);
- const prop=new T.Group();prop.position.z=2.31;g.add(prop);
+ for(const side of [-1,1])registration(g,'AME310',[side*.117,.68,-2.76],[0,0,-side],[0,1,0],.11,finReg);
+ beam(g,[0,1.47,-2.96],[0,.39,-2.88],.017,dark);
+ beam(g,[0,.34,-3.16],[0,.34,-2.99],.03,metal);
+ beam(g,[0,-.31,1.73],[0,-.99,1.54],.045,metal);beam(g,[0,-.37,1.95],[0,-.84,1.54],.025,metal);const tw=cyl(g,.22,.22,.14,0,-1.00,1.54,rubber,18);tw.rotation.z=Math.PI/2;const nh=cyl(g,.11,.11,.15,0,-1.00,1.54,metal,12);nh.rotation.z=Math.PI/2;
+ const cowling=cyl(g,.45,.51,.32,0,-.025,2.20,body,36);cowling.rotation.x=Math.PI/2;ball(g,.32,.32,.44,0,-.015,2.52,metal);
+ const prop=new T.Group();prop.position.z=2.53;g.add(prop);
  for(let i=0;i<2;i++){const sign=i===0?1:-1,blade=ball(prop,.105,.77,.048,sign*.075,sign*.77,0,dark);blade.rotation.z=.12;const tip=ball(prop,.077,.155,.049,sign*.16,sign*1.39,0,yellow,false);tip.rotation.z=.11}
- const disk=new T.Mesh(new T.CircleGeometry(1.58,48),new T.MeshBasicMaterial({color:'#f3f8e8',transparent:true,opacity:.1,depthWrite:false,side:T.DoubleSide}));disk.position.z=2.34;g.add(disk);disk.visible=false;
- const motorRing=cyl(g,.42,.42,.12,0,0,2.02,dark,24);motorRing.rotation.x=Math.PI/2;
- const inlet=ball(g,.24,.08,.06,0,-.29,2.13,dark,false);
- return {mesh:g,prop,disk,body,wing,accent,glass,cowling,inlet,motorRing,paint(i){const p=PAINTS[i]||PAINTS[0];body.color.set(p.body);wing.color.set(p.wing);accent.color.set(p.accent);glass.color.set(p.canopy)},configure(c){prop.scale.setScalar(.87+c.prop*.13);disk.scale.setScalar(.87+c.prop*.13);cowling.scale.x=c.motor===2?1.1:c.motor===0?.92:1;inlet.scale.x=.24*(.7+c.cooling*.35)},spin(dt,rpm){prop.rotation.z+=dt*Math.min(42,Math.max(0,rpm*.018));disk.visible=rpm>1000;disk.material.opacity=Math.min(.18,rpm/28000);prop.visible=rpm<6000||Math.floor(prop.rotation.z*3)%2===0}};
+ const disk=new T.Mesh(new T.CircleGeometry(1.58,48),new T.MeshBasicMaterial({color:'#f3f8e8',transparent:true,opacity:.1,depthWrite:false,side:T.DoubleSide}));disk.position.z=2.55;g.add(disk);disk.visible=false;
+ const motorRing=cyl(g,.42,.42,.12,0,-.025,2.31,dark,32);motorRing.rotation.x=Math.PI/2;
+ const inlet=ball(g,.24,.08,.06,0,-.26,2.39,dark,false);
+ return {mesh:g,prop,disk,body,wing,accent,glass,cowling,inlet,motorRing,paint(i){const p=PAINTS[i]||PAINTS[0];body.color.set(p.body);wing.color.set(p.wing);accent.color.set(p.accent);glass.color.set(p.canopy).multiplyScalar(.62)},configure(c){prop.scale.setScalar(.87+c.prop*.13);disk.scale.setScalar(.87+c.prop*.13);cowling.scale.x=c.motor===2?1.1:c.motor===0?.92:1;inlet.scale.x=.24*(.7+c.cooling*.35)},spin(dt,rpm){prop.rotation.z+=dt*Math.min(42,Math.max(0,rpm*.018));disk.visible=rpm>1000;disk.material.opacity=Math.min(.18,rpm/28000);prop.visible=rpm<6000||Math.floor(prop.rotation.z*3)%2===0}};
 }
 function makeHangar(scene){
  scene.background=new T.Color('#182f3f');scene.fog=new T.Fog('#172b3b',25,80);
@@ -338,7 +395,7 @@ export function createVisuals(host,test=false){
     try{
      const r=new T.WebGLRenderer({...opts,alpha:false,preserveDrawingBuffer:test});
      r.setPixelRatio(Math.min(devicePixelRatio,test?1:1.6));r.setSize(innerWidth,innerHeight);
-     r.shadowMap.enabled=!test;r.shadowMap.type=T.PCFSoftShadowMap;r.outputColorSpace=T.SRGBColorSpace;r.toneMapping=T.ACESFilmicToneMapping;r.toneMappingExposure=1.08;
+     r.shadowMap.enabled=!test;r.shadowMap.type=T.PCFSoftShadowMap;r.outputColorSpace=T.SRGBColorSpace;r.toneMapping=T.ACESFilmicToneMapping;r.toneMappingExposure=1.02;
      document.body.dataset.renderer='webgl';return r;
     }catch(e){console.warn('WebGL setup unavailable:',e.message)}
    }
@@ -347,9 +404,21 @@ export function createVisuals(host,test=false){
   document.body.dataset.renderer='canvas';return r;
  }
  renderer=createRenderer(forceCanvas);host.appendChild(renderer.domElement);
- const scene=new T.Scene();scene.fog=new T.FogExp2('#c8dfe7',.00036);const sun=lighting(scene);makeSky(scene);const water=makeWater(scene);makeTerrain(scene);makeRoads(scene);const city=makeCity(scene);makeNature(scene);makeAirport(scene);makeHarbor(scene);makeOutposts(scene);batchStatic(scene,city.cars.map(c=>c.mesh));
+ const scene=new T.Scene();scene.fog=new T.FogExp2('#c9e5ee',.00025);const sun=lighting(scene);makeSky(scene);const water=makeWater(scene);makeTerrain(scene);makeRoads(scene);const city=makeCity(scene);makeNature(scene);makeAirport(scene);makeHarbor(scene);makeOutposts(scene);const boats=makeIslandLife(scene);batchStatic(scene,[...city.cars.map(c=>c.mesh),...boats.map(b=>b.mesh)]);
  const hangar=new T.Scene();lighting(hangar,true);makeHangar(hangar);batchStatic(hangar);
  const plane=aircraft(),garage=aircraft();scene.add(plane.mesh);hangar.add(garage.mesh);plane.mesh.userData.dynamic=true;garage.mesh.userData.dynamic=true;garage.mesh.position.y=1.77;for(const c of city.cars)c.mesh.userData.dynamic=true;
+ // Load visible beneath the aircraft until release. The same crate follows
+ // integrated fall state; a separate canopy unfolds and lines extend above it.
+ const cargo=new T.Group();cargo.userData.dynamic=true;scene.add(cargo);cargo.visible=false;
+ const crateMat=mat('#c69048'),strap=mat('#233b47'),chuteMat=mat('#ffbd41'),chuteWhite=mat('#fff6d9');
+ box(cargo,1.45,1.10,1.45,0,0,0,crateMat);
+ for(const x of [-.47,.47]){box(cargo,.12,1.14,1.5,x,0,0,strap);box(cargo,.15,.055,1.54,x,.59,0,strap)}
+ const parachute=new T.Group();cargo.add(parachute);parachute.position.y=4.3;
+ for(let j=0;j<10;j++){
+  const canopy=new T.Mesh(new T.SphereGeometry(3.1,4,8,j*Math.PI/5,Math.PI/5,0,Math.PI/2+.12),j%2?chuteMat:chuteWhite);
+  canopy.material.side=T.DoubleSide;canopy.scale.y=.56;parachute.add(canopy);
+  const a=j*Math.PI/5;beam(parachute,[Math.cos(a)*3.05,-.15,Math.sin(a)*3.05],[0,-3.45,0],.034,strap);
+ }
  const camera=new T.PerspectiveCamera(60,innerWidth/innerHeight,.25,7800);const hc=new T.PerspectiveCamera(42,innerWidth/innerHeight,.1,150);const pos=new T.Vector3(),focus=new T.Vector3(),fwd=new T.Vector3();let current='home',backgroundRendered=false,angle=.73,pitch=.32,zoom=17.5,drag=null,manualOrbit=0,lastSkin=-1,lastCfg='';
  const ringGroup=new T.Group();scene.add(ringGroup);ringGroup.userData.dynamic=true;const ringMat=new T.MeshBasicMaterial({color:'#ffe48b',transparent:true,opacity:.88});
  const ring=new T.Mesh(new T.TorusGeometry(24,1.25,9,64),ringMat),ringInner=new T.Mesh(new T.TorusGeometry(22,.35,6,64),new T.MeshBasicMaterial({color:'#ffffff',transparent:true,opacity:.7}));ringGroup.add(ring,ringInner);
@@ -380,12 +449,28 @@ export function createVisuals(host,test=false){
    hc.lookAt(0,innerWidth<700?-.35:1.35,0);garage.spin(dt,0);renderer.render(hangar,hc);return;
   }
   water.uniforms.time.value=time;
+  for(const b of boats){b.mesh.position.x=b.x+Math.sin(time*.024+b.a)*52;b.mesh.position.z=b.z+Math.cos(time*.024+b.a)*52;}
+  cargo.visible=false;
   if(!test||current==='flight')for(const car of city.cars){car.mesh.position.z+=car.speed*car.dir*dt;if(car.mesh.position.z>city.minZ+city.len)car.mesh.position.z=city.minZ;if(car.mesh.position.z<city.minZ)car.mesh.position.z=city.minZ+city.len}
   if(current==='flight'&&flight){
    const s=flight;plane.mesh.position.set(s.x,s.y,s.z);plane.mesh.rotation.set(-s.pitch,s.heading,-s.bank,'YXZ');plane.spin(dt,s.point.rpm);
    fwd.set(Math.sin(s.heading),0,Math.cos(s.heading));
-   if(cameraMode==='cockpit'){plane.mesh.visible=false;camera.position.set(s.x,s.y+.92,s.z).addScaledVector(fwd,1.5);focus.set(s.x,s.y+Math.sin(s.pitch)*36,s.z).addScaledVector(fwd,48);camera.lookAt(focus)}
+   if(s.phase==='drop'&&s.drop){
+    const d=s.drop;plane.mesh.visible=true;cargo.visible=true;cargo.position.set(d.x,d.y,d.z);cargo.rotation.y=d.heading;
+    parachute.visible=d.open>.02&&d.touchdown===null;parachute.scale.setScalar(Math.max(.03,d.open));parachute.rotation.z=Math.sin(time*2)*.045;
+    // Follow the center of the action in a side-on, widening shot as the crate descends.
+    const separation=Math.hypot(s.x-d.x,s.z-d.z,s.y-d.y),wide=clamp(23+separation*.78,25,155);
+    const mix=clamp(1-separation/165,.25,.54);
+    focus.set(d.x+(s.x-d.x)*mix,d.y+(s.y-d.y)*mix+2,d.z+(s.z-d.z)*mix);
+    pos.copy(focus).add(new T.Vector3(Math.cos(d.heading)*wide,wide*.40,-Math.sin(d.heading)*wide)).addScaledVector(fwd,-wide*.29);
+    camera.position.copy(pos);camera.lookAt(focus);
+   }else if(s.phase!=='flight'&&s.phase!=='parked'){
+    plane.mesh.visible=true;pos.set(s.x,s.y+8,s.z).addScaledVector(fwd,-19).add(new T.Vector3(Math.cos(s.heading)*12,0,-Math.sin(s.heading)*12));
+    camera.position.copy(pos);focus.set(s.x,s.y+.5,s.z).addScaledVector(fwd,8);camera.lookAt(focus);
+   }else if(cameraMode==='cockpit'){plane.mesh.visible=false;camera.position.set(s.x,s.y+.92,s.z).addScaledVector(fwd,1.5);focus.set(s.x,s.y+Math.sin(s.pitch)*36,s.z).addScaledVector(fwd,48);camera.lookAt(focus)}
    else{plane.mesh.visible=true;const camDist=cameraMode==='wide'?30:18;pos.set(s.x,s.y+(cameraMode==='wide'?11:6.2),s.z).addScaledVector(fwd,-camDist);if(camera.position.distanceTo(pos)>95)camera.position.copy(pos);else camera.position.lerp(pos,1-Math.exp(-dt*5));focus.set(s.x,s.y-1.5,s.z).addScaledVector(fwd,14);camera.lookAt(focus)}
+   ringGroup.visible=!!targetObj&&s.phase==='flight';markerBeam.visible=ringGroup.visible&&targetObj.kind==='drop';
+   if(s.phase==='flight'&&targetObj?.kind==='drop'&&!s.done){cargo.visible=true;cargo.position.set(s.x,s.y-1.34,s.z);cargo.rotation.y=s.heading;parachute.visible=false;cargo.scale.setScalar(1)}else cargo.scale.setScalar(1);
    if(targetObj){ringGroup.rotation.y=targetObj.kind==='drop'?0:Math.atan2(s.x-targetObj.x,s.z-targetObj.z);ringMat.opacity=.76+.16*Math.sin(time*3)}
   }else{
    // Live rendered title scene, not a static splash picture.

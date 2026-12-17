@@ -83,9 +83,9 @@ if(window.ResizeObserver)new ResizeObserver(layoutPins).observe($('map-viewport'
 else addEventListener('resize',layoutPins);
 function selectJob(id){if(!JOBS.some(j=>j.id===id))return;selected=id;renderMap()}
 function launch(id,tutorial=false){
- if(!JOBS.some(j=>j.id===id))id='free';selected=id;flight=startGame(build,id,profile.recentQuestions);paused=false;flightAwarded=false;targetSeen=-1;eventSeen=0;cameraMode='chase';clearKeys();closeModal();screen='flight';document.body.dataset.screen='flight';all('.screen').forEach(el=>el.classList.toggle('active',el.id==='flight'));
+ if(!JOBS.some(j=>j.id===id))id='free';selected=id;flight=startGame(build,id,profile.recentQuestions,{airborne:tutorial});paused=false;flightAwarded=false;targetSeen=-1;eventSeen=0;cameraMode='chase';clearKeys();closeModal();screen='flight';document.body.dataset.screen='flight';all('.screen').forEach(el=>el.classList.toggle('active',el.id==='flight'));
  visuals.appearance(flight.config,build.skin);visuals.switchScene('flight');$('camera').innerHTML='CHASE <kbd>C</kbd>';$('flight-toast').style.opacity=0;$('job-title').textContent=flight.job.name.toUpperCase();$('job-reward').textContent=flight.job.reward?'◆ '+flight.job.reward+' BASE REWARD':'EXPLORE SOLARA';
- updateFlightHUD(true);if(!tutorial){toast('Airborne departure · Assist on. Steer to take control.');chime();}
+ updateFlightHUD(true);if(!tutorial){toast('Cleared for takeoff · Automatic departure, then your controls.');chime();}
 }
 function currentInputs(){return {turn:manualTurn(keys.a,keys.d),climb:Number(keys.w)-Number(keys.s),powerUp:keys.e,powerDown:keys.q}}
 function tick(seconds){
@@ -101,7 +101,7 @@ function updateFlightHUD(force=false){
  if(!flight)return;const s=flight,t=targetOf(s),th=s.thermal;
  $('autopilot').innerHTML=(s.assist?'ASSIST ON':'ASSIST OFF')+' <kbd>F</kbd>';$('autopilot').style.borderColor=s.assist?'#94edc9a8':'#d8e5e84d';
  $('vent').innerHTML=(s.vent?'VENT OPEN':'VENT SHUT')+' <kbd>V</kbd>';$('vent').style.borderColor=s.vent?'#94edc9a8':'#d8e5e84d';
- $('objective').textContent=t?(t.kind==='drop'?'Deliver cargo · ':'Fly through · ')+t.label:'Explore Solara Island · land or end from pause';
+ $('objective').textContent=t?(t.kind==='drop'?'Deliver cargo · ':t.kind==='land'?'Return and land · ':'Fly through · ')+t.label:'Explore Solara Island · land or end from pause';
  $('timer').textContent=s.job.limit?clock(Math.max(0,s.job.limit-th.time)):clock(th.time);
  $('job-progress').innerHTML=s.job.targets.map((_,i)=>'<i class="'+(i<s.gate?'done':'')+'"></i>').join('');
  $('speed').textContent=num(s.speed);$('alt').textContent=num(s.y-Math.max(0,groundHeight(s.x,s.z)));$('power').textContent=num(s.power*100);meter('power-bar',s.power*100,'#ffca75');
@@ -109,6 +109,20 @@ function updateFlightHUD(force=false){
  for(const k of ['motor','esc','battery']){$('temp-'+k).textContent=num(th[k])+'°';const row=$(k+'-heat');row.className='heat-row '+(th[k]>=60?'hot':th[k]>=55?'warm':'');const i=row.querySelector('.meter i');i.style.width=clamp(th[k]/100*100,0,100)+'%';i.style.background=th[k]>=60?'#ff7771':th[k]>=55?'#ffc574':'linear-gradient(90deg,#5dc5b0,#b8e88b)'}
  $('current').textContent=num(s.point.current,1)+' A · '+num(s.point.voltage,1)+' V';
  $('flight-status').textContent=s.assist?'ASSIST ON · Follows your route; steer to take over.':canDrop(s)?'IN THE DROP ZONE · Press Space or tap Release Cargo.':'MANUAL FLIGHT · Press F for route assistance.';
+ const automated=s.phase!=='flight',cinematic={
+  takeoff:['AUTOMATIC TAKEOFF','Rolling down the runway · Controls unlock after climb-out.'],
+  climbout:['LIFTOFF','Climbing to a safe altitude · Navigation assist is ready.'],
+  drop:[s.drop?.touchdown!==null?'DELIVERY CONFIRMED':s.drop?.open>.9?'PARACHUTE OPEN':'CARGO RELEASE',s.drop?.touchdown!==null?'Package safely on the ground.':s.drop?.open>.9?'Watching the package descend.':'Cargo camera · parachute deploying.'],
+  approach:['AUTOMATIC LANDING','Turning onto the final approach at Solara Airfield.'],
+  landing:['FINAL APPROACH','Descending toward runway 18.'],
+  rollout:['TOUCHDOWN','Braking to a stop.']
+ }[s.phase];
+ document.body.dataset.phase=s.phase;
+ $('cinematic').hidden=!cinematic||s.done;
+ if(cinematic){$('cinematic-title').textContent=cinematic[0];$('cinematic-detail').textContent=cinematic[1];$('flight-status').textContent='AUTOMATIC SEQUENCE · Pilot controls temporarily held.'}
+ $('autopilot').disabled=automated;$('camera').disabled=automated;
+ $('flight-help').classList.toggle('automatic-controls',automated);
+ for(const b of all('[data-key]'))b.disabled=automated;
  const w=warning(s);$('alert').className=w.kind;$('alert').textContent=w.text;
  $('drop-prompt').hidden=!canDrop(s)||s.assist;$('heading').textContent=['N','NE','E','SE','S','SW','W','NW'][((Math.round(-s.heading/(Math.PI/4))%8)+8)%8];
  $('distance').textContent=t?Math.round(Math.hypot(t.x-s.x,t.z-s.z))+' m · '+(s.gate+1)+'/'+s.job.targets.length:'FREE AIRSPACE';
@@ -116,16 +130,16 @@ function updateFlightHUD(force=false){
  if(force||s.gate!==targetSeen){visuals.target(t);targetSeen=s.gate}
  if(s.eventId!==eventSeen){eventSeen=s.eventId;if(!s.done&&s.pendingQuiz===null){flightToast(s.lastEvent);if(s.gate>0)chime()}}
 }
-function updateWaypoint(){if(!flight||screen!=='flight')return;const t=targetOf(flight),wp=$('waypoint');if(!t||flight.done){wp.hidden=true;return}
+function updateWaypoint(){if(!flight||screen!=='flight')return;const t=targetOf(flight),wp=$('waypoint');if(!t||flight.done||flight.phase!=='flight'){wp.hidden=true;return}
  const p=visuals.project(t),bearing=Math.atan2(t.x-flight.x,t.z-flight.z),err=Math.atan2(Math.sin(bearing-flight.heading),Math.cos(bearing-flight.heading));wp.hidden=false;
  if(p.visible){wp.style.left=p.x+'px';wp.style.top=p.y+'px';wp.firstElementChild.textContent='◇'}
  else{wp.style.left=(err>0?11:89)+'%';wp.style.top='42%';wp.firstElementChild.textContent=err>0?'‹':'›'}
  $('wp-label').textContent=t.label.toUpperCase();$('wp-distance').textContent=Math.round(Math.hypot(t.x-flight.x,t.z-flight.z))+' m';
 }
-function cycleCamera(){cameraMode=cameraMode==='chase'?'wide':cameraMode==='wide'?'cockpit':'chase';$('camera').innerHTML=(cameraMode==='cockpit'?'NOSE VIEW':cameraMode.toUpperCase())+' <kbd>C</kbd>'}
-function toggleAssist(){if(!flight)return;flight.assist=!flight.assist;clearKeys();toast(flight.assist?'Navigation assist enabled · automatic cargo release':'Manual flight · steer with W/A/S/D');updateFlightHUD()}
+function cycleCamera(){if(flight?.phase!=='flight')return;cameraMode=cameraMode==='chase'?'wide':cameraMode==='wide'?'cockpit':'chase';$('camera').innerHTML=(cameraMode==='cockpit'?'NOSE VIEW':cameraMode.toUpperCase())+' <kbd>C</kbd>'}
+function toggleAssist(){if(!flight||flight.phase!=='flight')return;flight.assist=!flight.assist;clearKeys();toast(flight.assist?'Navigation assist enabled · automatic cargo release':'Manual flight · steer with W/A/S/D');updateFlightHUD()}
 function toggleVent(){if(!flight)return;flight.vent=!flight.vent;toast(flight.vent?'Cooling vent open · 1.35× exposed convection':'Cooling vent closed');updateFlightHUD()}
-function doDrop(){if(!flight||paused)return;if(dropCargo(flight)){chime();updateFlightHUD();if(flight.done)finish()}else toast('Get inside the cargo zone at 17–92 m above ground and 12–38 m/s.')}
+function doDrop(){if(!flight||paused||flight.phase!=='flight')return;if(dropCargo(flight)){chime();updateFlightHUD();if(flight.done)finish()}else toast('Get inside the cargo zone at 17–92 m above ground and 12–38 m/s.')}
 function showQuiz(qi){
  const q=QUESTIONS[qi];
  profile.recentQuestions=profile.recentQuestions.filter(id=>id!==qi);profile.recentQuestions.push(qi);profile.recentQuestions=profile.recentQuestions.slice(-18);save();
@@ -222,4 +236,4 @@ function frame(now){
 showScreen('home');$('loading').classList.add('gone');document.body.dataset.ready='true';setTimeout(()=>$('loading').hidden=true,450);requestAnimationFrame(frame);
 let seenTour=false;try{seenTour=localStorage.getItem('skybound-tour-seen')==='1'}catch{}
 if(!seenTour)setTimeout(()=>tour.start(),500);
-if(test)window.__skybound={state:()=>flight,question:()=>flight?.pendingQuiz===null?null:QUESTIONS[flight?.pendingQuiz],profile:()=>JSON.parse(JSON.stringify(profile)),advance(seconds){tick(seconds);updateFlightHUD(true);return flight?{done:flight.done,gate:flight.gate,quiz:flight.pendingQuiz,time:flight.thermal.time,success:flight.success,reason:flight.reason}:null}};
+if(test)window.__skybound={state:()=>flight,question:()=>flight?.pendingQuiz===null?null:QUESTIONS[flight?.pendingQuiz],profile:()=>JSON.parse(JSON.stringify(profile)),advance(seconds){tick(seconds);updateFlightHUD(true);return flight?{done:flight.done,gate:flight.gate,quiz:flight.pendingQuiz,time:flight.thermal.time,phase:flight.phase,drop:flight.drop,success:flight.success,reason:flight.reason}:null}};

@@ -70,3 +70,13 @@ kbd{display:inline-block;font:700 10px/1.2 var(--font);padding:3px 5px;border:1p
 @media(max-height:650px) and (min-width:701px){.map-layout{top:151px;bottom:55px}.mission-detail{padding:9px}.mission-detail h3{font-size:23px}.mission-detail p{margin:5px 0;font-size:12px}.mission-detail .primary{margin-top:7px;padding:8px}.mission-tip{font-size:11px!important}.mission-tags{margin:4px 0!important}.guide-heading .primary{position:static}}
 
 .map-frame{align-items:stretch}.map-head,.map-legend{width:100%}
+
+/* Automatic cinematic phases retain telemetry and pause, but avoid misleading controls. */
+#cinematic{position:absolute;left:50%;top:16%;transform:translateX(-50%);width:min(420px,65vw);text-align:center;padding:12px 20px;background:linear-gradient(90deg,#102b3de0,#173c51ec,#102b3de0);border-top:2px solid #f5c56d;border-radius:0 0 9px 9px;box-shadow:0 8px 25px #0d243c30;pointer-events:none}
+#cinematic[hidden]{display:none}
+#cinematic span{font-size:10px;font-weight:800;letter-spacing:2px;color:#a5d1e2}
+#cinematic strong{display:block;font:800 clamp(22px,3vw,38px)/1.12 var(--display);color:#ffe1a2;margin:5px 0;text-shadow:0 2px 8px #0005}
+#cinematic p{font-size:12px;line-height:1.35;margin:2px 0;color:#e2f5f8}
+#flight .automatic-controls{opacity:.40}
+#flight button:disabled{opacity:.40;cursor:default}
+@media(max-width:700px){#cinematic{top:24%;width:76vw;padding:8px 10px}#cinematic p{font-size:10px}}

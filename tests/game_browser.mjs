@@ -42,23 +42,28 @@ try{
  }
  await mapFit();await page.screenshot({path:'game-preview/03-dispatch.png',timeout:60000});
  await page.locator('#start-job').click();await page.locator('#vent').click();
- await page.waitForTimeout(500);await page.screenshot({path:'game-preview/04-flight.png',timeout:60000});
- let state=await page.evaluate(()=>window.__skybound.advance(20));assert.ok(state.quiz!==null);
+ assert.equal(await page.evaluate(()=>window.__skybound.state().phase),'takeoff');
+ await page.waitForTimeout(500);await page.screenshot({path:'game-preview/04a-takeoff.png',timeout:60000});
+ let state=await page.evaluate(()=>window.__skybound.advance(18));assert.equal(state.phase,'flight');assert.ok(state.quiz!==null);
+ await page.screenshot({path:'game-preview/04-flight.png',timeout:60000});
  await page.screenshot({path:'game-preview/05-quiz.png',timeout:60000});
  await page.locator('[data-answer="'+await page.evaluate(()=>window.__skybound.question().correct)+'"]').click();assert.match(await page.locator('#answer-feedback').textContent(),/CORRECT/);await page.locator('#continue-quiz').click();
- for(let i=0;i<20&&!state.done;i++){
-  state=await page.evaluate(()=>window.__skybound.advance(15));
+ let sawDrop=false,sawTouchdown=false;
+ for(let i=0;i<130&&!state.done;i++){
+  state=await page.evaluate(()=>window.__skybound.advance(2));
+  if(state.phase==='drop'&&state.drop?.open>.95&&!sawDrop){sawDrop=true;await page.waitForTimeout(200);await page.screenshot({path:'game-preview/04b-parachute.png',timeout:60000})}
+  if(state.drop?.touchdown!==null&&state.drop?.touchdown!==undefined)sawTouchdown=true;
   console.log('Harbor test',state);
   if(state.quiz!==null){await page.locator('[data-answer="'+await page.evaluate(()=>window.__skybound.question().correct)+'"]').click();await page.locator('#continue-quiz').click()}
  }
- assert.equal(state.success,true,state.reason);
+ assert.equal(state.success,true,state.reason);assert.ok(sawDrop&&sawTouchdown,'Delivery must show an opened parachute and package touchdown.');
  await page.screenshot({path:'game-preview/06-results.png',timeout:60000});
  const before=await page.evaluate(()=>window.__skybound.profile().credits);
  assert.ok(before>0);await page.locator('#results-diag').click();await page.locator('#close-diag').click();
  assert.equal(await page.evaluate(()=>window.__skybound.profile().credits),before,'Viewing results must not pay twice');
  await page.locator('#results-hangar').click();await page.locator('[data-cat=skin]').click();await page.locator('[data-option="3"]').click();
  assert.equal(await page.locator('#paint-tag').textContent(),'PINE SCOUT');
- await page.locator('#nav [data-screen=flight]').click();await page.locator('#autopilot').click();assert.match(await page.locator('#autopilot').textContent(),/ASSIST OFF/);
+ await page.locator('#nav [data-screen=flight]').click();await page.evaluate(()=>window.__skybound.advance(16.5));await page.locator('#autopilot').click();assert.match(await page.locator('#autopilot').textContent(),/ASSIST OFF/);
  const beforeTurn=await page.evaluate(()=>window.__skybound.state().heading);await page.keyboard.down('d');await page.evaluate(()=>window.__skybound.advance(.6));await page.keyboard.up('d');const afterRight=await page.evaluate(()=>window.__skybound.state().heading);assert.ok(afterRight<beforeTurn,'Right input must turn visually right');await page.keyboard.down('a');await page.evaluate(()=>window.__skybound.advance(.6));await page.keyboard.up('a');assert.ok(await page.evaluate(()=>window.__skybound.state().heading)>afterRight,'Left input must turn visually left');
  await page.locator('#camera').click();assert.match(await page.locator('#camera').textContent(),/WIDE/);
  await page.locator('#pause').click();await page.locator('#quit').click();await page.reload({waitUntil:'domcontentloaded'});await page.waitForFunction(()=>document.body.dataset.ready==='true',{}, {timeout:60000});
