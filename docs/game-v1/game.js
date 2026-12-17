@@ -104,7 +104,7 @@ function updateFlightHUD(force=false){
  $('objective').textContent=t?(t.kind==='drop'?'Deliver cargo · ':t.kind==='land'?'Return and land · ':'Fly through · ')+t.label:'Explore Solara Island · land or end from pause';
  $('timer').textContent=s.job.limit?clock(Math.max(0,s.job.limit-th.time)):clock(th.time);
  $('job-progress').innerHTML=s.job.targets.map((_,i)=>'<i class="'+(i<s.gate?'done':'')+'"></i>').join('');
- $('speed').textContent=num(s.speed);$('alt').textContent=num(s.y-Math.max(0,groundHeight(s.x,s.z)));$('power').textContent=num(s.power*100);meter('power-bar',s.power*100,'#ffca75');
+ $('speed').textContent=num(s.speed);$('alt').textContent=num(['takeoff','rollout','parked'].includes(s.phase)?0:Math.max(0,s.y-Math.max(0,groundHeight(s.x,s.z))));$('power').textContent=num(s.power*100);meter('power-bar',s.power*100,'#ffca75');
  $('soc').textContent=pct(th.soc);meter('soc-bar',th.soc*100,th.soc<.2?'#f87b70':th.soc<.35?'#ffcb78':'#9ce68b');
  for(const k of ['motor','esc','battery']){$('temp-'+k).textContent=num(th[k])+'°';const row=$(k+'-heat');row.className='heat-row '+(th[k]>=60?'hot':th[k]>=55?'warm':'');const i=row.querySelector('.meter i');i.style.width=clamp(th[k]/100*100,0,100)+'%';i.style.background=th[k]>=60?'#ff7771':th[k]>=55?'#ffc574':'linear-gradient(90deg,#5dc5b0,#b8e88b)'}
  $('current').textContent=num(s.point.current,1)+' A · '+num(s.point.voltage,1)+' V';

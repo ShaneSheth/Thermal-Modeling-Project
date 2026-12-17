@@ -206,7 +206,12 @@ function stepAutomatic(s,dt){
  }
  const hottest=Math.max(s.thermal.motor,s.thermal.esc,s.thermal.battery);
  const cap=hottest>94?clamp(.58-(hottest-94)*.012,.30,.58):.90;
- s.power=Math.min(power,cap);s.point=point(c,s.power,s.speed,s.thermal.soc);
+ // Automatic guidance avoids deliberately pushing the selected hardware above
+ // its illustrative current ratings while the pilot cannot change throttle.
+ let hi=Math.min(power,cap),lo=0;
+ const within=p=>p.motorCurrent<=MOTORS[c.motor].max*.98&&p.current<=Math.min(BATTERIES[c.battery].max,ESCS[c.esc].max)*.98;
+ if(!within(point(c,hi,s.speed,s.thermal.soc))){for(let i=0;i<13;i++){const mid=(lo+hi)/2;if(within(point(c,mid,s.speed,s.thermal.soc)))lo=mid;else hi=mid}hi=lo}
+ s.power=hi;s.point=point(c,s.power,s.speed,s.thermal.soc);
  s.dist+=Math.hypot(s.x-prevX,s.z-prevZ,s.y-prevY);updateThermal(s,s.point,dt);
  if(s.thermal.soc<=0)endFlight(s,false,'Battery depleted before completing the flight.');
  else if(Math.max(s.thermal.motor,s.thermal.esc,s.thermal.battery)>120)endFlight(s,false,'Critical thermal shutdown. Improve cooling or use less power.');
@@ -221,7 +226,7 @@ export function grade(s){
  return {stars,coins,xp,reserve,thermal,peak,success:s.success};
 }
 export function warning(s){
- if(s.power<s.throttle-.005)return {kind:'danger',text:'THERMAL DERATING · REDUCE POWER / OPEN VENT'};
+ if(s.phase==='flight'&&s.power<s.throttle-.005)return {kind:'danger',text:'THERMAL DERATING · REDUCE POWER / OPEN VENT'};
  if(s.thermal.soc<.20)return {kind:'danger',text:'BATTERY RESERVE CRITICAL · RETURN OR FINISH'};
  const k=['motor','esc','battery'].sort((a,b)=>s.thermal[b]-s.thermal[a])[0],temp=s.thermal[k];
  if(temp>=60)return {kind:'danger',text:k.toUpperCase()+' OVERHEATING · LOWER POWER'};

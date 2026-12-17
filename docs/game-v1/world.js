@@ -159,8 +159,9 @@ function makeRoads(scene){
 function makeAirport(scene){
  const g=new T.Group();scene.add(g);const {x,z}=LANDMARKS.home,y=7.6;
  surface(g,280,430,x,z,mat('#8ea465'),y-.2);surface(g,32,360,x,z,asphalt,y+.3);surface(g,17,350,x+75,z,asphalt,y+.32);surface(g,110,18,x+38,z-145,asphalt,y+.32);surface(g,110,18,x+38,z+145,asphalt,y+.32);surface(g,115,120,x+138,z+50,concrete,y+.32);
- for(let i=-150;i<=150;i+=24)surface(g,1.4,12,x,z+i,white,y+.51);
- for(let k of [-1,1]){surface(g,.85,356,x+k*14,z,white,y+.51);for(let i=0;i<7;i++)surface(g,2.1,13,x-11+i*3.7,z+k*162,white,y+.53)}
+ const paint=(w,d,xx,zz)=>box(g,w,.018,d,xx,y+.474,zz,white,false);
+ for(let i=-150;i<=150;i+=24)paint(1.4,12,x,z+i);
+ for(let k of [-1,1]){paint(.85,356,x+k*14,z);for(let i=0;i<7;i++)paint(2.1,13,x-11+i*3.7,z+k*162)}
  for(let i=0;i<3;i++){let xx=x+120+i*44,zz=z+90;box(g,37,14,43,xx,y+7,zz,mat(i===1?'#668c9b':'#c5c0ab'));box(g,38,2,45,xx,y+14.8,zz,mat('#566b72'));box(g,23,10,.6,xx,y+5.2,zz-21.8,mat('#354b55'));sign(g,'HANGAR '+(i+1),24,4,xx,y+12,zz-22.2,Math.PI)}
  cyl(g,5,6,25,x+118,y+12.5,z-82,concrete,12);box(g,16,6,16,x+118,y+28,z-82,mat('#56868e',.35));box(g,18,1.5,18,x+118,y+31.7,z-82,white);
  sign(g,'SOLARA AIR SERVICE',44,7,x+135,y+10,z+27,Math.PI);
@@ -475,7 +476,7 @@ export function createVisuals(host,test=false){
    fwd.set(Math.sin(s.heading),0,Math.cos(s.heading));
    if(s.phase==='drop'&&s.drop){
     const d=s.drop;plane.mesh.visible=true;cargo.visible=true;cargo.position.set(d.x,d.y,d.z);cargo.rotation.y=d.heading;
-    parachute.visible=d.open>.02&&d.touchdown===null;parachute.scale.setScalar(Math.max(.03,d.open));parachute.rotation.z=Math.sin(time*2)*.045;
+    parachute.visible=d.open>.02&&d.touchdown===null;parachute.scale.setScalar(Math.max(.03,d.open));parachute.position.y=.7+3.6*d.open;parachute.rotation.z=Math.sin(time*2)*.045;
     // Follow the center of the action in a side-on, widening shot as the crate descends.
     const separation=Math.hypot(s.x-d.x,s.z-d.z,s.y-d.y),wide=clamp(23+separation*.78,25,155);
     const mix=clamp(1-separation/165,.25,.54);

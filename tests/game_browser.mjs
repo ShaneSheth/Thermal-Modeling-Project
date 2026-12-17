@@ -61,6 +61,15 @@ try{
  const before=await page.evaluate(()=>window.__skybound.profile().credits);
  assert.ok(before>0);await page.locator('#results-diag').click();await page.locator('#close-diag').click();
  assert.equal(await page.evaluate(()=>window.__skybound.profile().credits),before,'Viewing results must not pay twice');
+ // Exercise the second new cinematic in the real browser as well as the core test.
+ await page.locator('#results-map').click();await page.locator('#mission-list [data-job=endurance]').click();await page.locator('#start-job').click();await page.locator('#vent').click();
+ let landed=false;state=await page.evaluate(()=>window.__skybound.advance(0));
+ for(let i=0;i<100&&!state.done;i++){
+  state=await page.evaluate(()=>window.__skybound.advance(4));
+  if(state.phase==='landing'&&!landed){landed=true;await page.waitForTimeout(200);assert.match(await page.locator('#cinematic-title').textContent(),/FINAL APPROACH/);await page.screenshot({path:'game-preview/04c-landing.png',timeout:60000})}
+  if(state.quiz!==null){await page.locator('[data-answer="'+await page.evaluate(()=>window.__skybound.question().correct)+'"]').click();await page.locator('#continue-quiz').click()}
+ }
+ assert.ok(landed&&state.success&&state.phase==='parked',state.reason);
  await page.locator('#results-hangar').click();await page.locator('[data-cat=skin]').click();await page.locator('[data-option="3"]').click();
  assert.equal(await page.locator('#paint-tag').textContent(),'PINE SCOUT');
  await page.locator('#nav [data-screen=flight]').click();await page.evaluate(()=>window.__skybound.advance(16.5));await page.locator('#autopilot').click();assert.match(await page.locator('#autopilot').textContent(),/ASSIST OFF/);
